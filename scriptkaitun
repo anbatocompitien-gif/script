@@ -12,7 +12,7 @@ getgenv().KaitunConfig = {
     AttackReach = 2, -- Độ lệch ngang so với tâm quái
     Hitbox = {
         Enabled = true,
-        Size = Vector3.new(34, 34, 34) -- Mở rộng hitbox đủ tầm cao, không hiển thị FOV/khung
+        Size = Vector3.new(44, 44, 44) -- Hitbox lớn hơn, không hiển thị FOV/khung
     },
     DebugQuestLog = false,
     Movement = {
@@ -27,7 +27,7 @@ getgenv().KaitunConfig = {
         FastAttack = true,
         SuperFastInterval = 0.04,
         RangedAttack = false,
-        UseMobileVirtualClick = true, -- Click ảo cho điện thoại (VirtualUser + Touch)
+        UseMobileVirtualClick = true,
         FaceTarget = true
     },
     Stats = {
@@ -590,7 +590,7 @@ local function TweenTo(targetCFrame)
 end
 
 -- ============================================================================
--- 6. NHIỆM VỤ, HITBOX (NO FOV), CLICK ẢO ĐIỆN THOẠI & BAY CAO ĐÁNH QUÁI
+-- 6. NHIỆM VỤ, HITBOX TO (NO FOV), CLICK ẢO ĐIỆN THOẠI & BAY CAO ĐÁNH QUÁI
 -- ============================================================================
 local AbilityRuntime = { LastBuyCheck = 0, Owned = { Geppo = false, Buso = false, Soru = false } }
 local FightingStyleRuntime = { LastCheck = 0, Owned = {} }
@@ -656,7 +656,7 @@ local function ApplyEnemyHitboxNoFov(enemy)
     pcall(function()
         root.CanCollide = false
         root.Massless = true
-        root.Size = hbCfg.Size or Vector3.new(34, 34, 34)
+        root.Size = hbCfg.Size or Vector3.new(44, 44, 44)
     end)
 end
 
