@@ -1,0 +1,1873 @@
+-- ============================================================================
+-- 1. KHỞI TẠO AN TOÀN & CẤU HÌNH HỆ THỐNG (CONFIGURATION)
+-- ============================================================================
+getgenv().KaitunBootstrapped = nil
+getgenv().KaitunBootstrapped = true
+
+getgenv().KaitunConfig = {
+    Enabled = true,
+    Team = "Pirates", -- "Pirates" hoặc "Marines"
+    TweenSpeed = 300,
+    FarmHeight = 6, -- Độ cao nhân vật đứng trên quái (studs)
+    AttackReach = 3, -- Khoảng cách đứng tương đối tính từ quái
+    Hitbox = {
+        Enabled = true,
+        Size = Vector3.new(28, 28, 28) -- Giữ hitbox cho đòn đánh, không hiển thị FOV/khung
+    },
+    DebugQuestLog = false,
+    Movement = {
+        SegmentLength = 750,
+        SafeFlightY = 380,
+        MinTravelForLift = 550,
+        StuckCheckInterval = 0.65,
+        MinProgressStuds = 12,
+        MaxStuckTime = 3.0
+    },
+    Combat = {
+        FastAttack = true,
+        SuperFastInterval = 0.03,
+        BurstCount = 4,
+        RangedAttack = false,
+        RangedSkillKeys = { "Z", "X", "C" },
+        RangedCooldown = 0.55,
+        UseToolActivateDirect = true,
+        UseMouseClick = true,
+        FaceTarget = true
+    },
+    Stats = {
+        Enabled = true,
+        Priority = { "Melee", "Defense" },
+        BatchSize = 1
+    },
+    Abilities = {
+        AutoBuy = true,
+        AutoEquipBuso = true,
+        BuyCooldown = 15,
+        Skills = {
+            { Name = "Geppo", Args = { "BuyHaki", "Geppo" } },
+            { Name = "Buso",  Args = { "BuyHaki", "Buso" } },
+            { Name = "Soru",  Args = { "BuyHaki", "Soru" } }
+        }
+    },
+    FightingStyles = {
+        Enabled = true,
+        CheckInterval = 8,
+        Sea1 = {
+            { Name = "Dark Step",       BuyArgs = { "BuyDarkStep" } },
+            { Name = "Electric",        BuyArgs = { "BuyElectric" } },
+            { Name = "Water Kung Fu",   BuyArgs = { "BuyWaterKungFu" } }
+        },
+        Sea2 = {
+            { Name = "Superhuman",      BuyArgs = { "BuySuperhuman" } },
+            { Name = "Death Step",      BuyArgs = { "BuyDeathStep" } },
+            { Name = "Sharkman Karate", BuyArgs = { "BuySharkmanKarate" } }
+        },
+        Sea3 = {
+            { Name = "Electric Claw",   BuyArgs = { "BuyElectricClaw" } },
+            { Name = "Dragon Talon",    BuyArgs = { "BuyDragonTalon" } },
+            { Name = "Godhuman",        BuyArgs = { "BuyGodhuman" } },
+            { Name = "Sanguine Art",    BuyArgs = { "BuySanguineArt" } }
+        }
+    },
+    RaceProgression = {
+        Enabled = true,
+        CheckInterval = 10,
+        EnableV2 = true,
+        EnableV3 = true,
+        V2_StartArgs = { "Alchemist", "1" },
+        V2_CheckArgs = { "Alchemist", "2" },
+        V3_StartArgs = { "Wenlocktoad", "1" },
+        V3_CheckArgs = { "Wenlocktoad", "2" }
+    },
+    RaceQuestAutomation = {
+        Enabled = true,
+        CheckInterval = 6,
+        V2 = {
+            Enabled = true,
+            RequiredLevel = 850,
+            QuestNPC_CFrame = CFrame.new(-2849.40, 73.00, -3234.20),
+            FlowerSearchRoots = { workspace },
+            FlowerKeywords = { "Flower", "Bloom" },
+            StartArgs = { "Alchemist", "1" },
+            CompleteArgs = { "Alchemist", "2" }
+        },
+        V3 = {
+            Enabled = true,
+            RequiredLevel = 1000,
+            QuestNPC_CFrame = CFrame.new(-10581.65, 331.78, -8757.50),
+            TargetEnemyName = "",
+            TargetSpawn_CFrame = nil,
+            StartArgs = { "Wenlocktoad", "1" },
+            CompleteArgs = { "Wenlocktoad", "2" }
+        }
+    },
+    FruitCollector = {
+        Enabled = true,
+        ScanInterval = 0.45,
+        MaxPickupDistance = 2500,
+        AutoStoreFruit = true
+    },
+    WeaponSelector = {
+        AutoEquip = true,
+        PreferredTypes = { "Melee", "Sword", "Blox Fruit", "Gun" },
+        TierWeights = {
+            ["Godhuman"] = 1000,
+            ["Sanguine Art"] = 980,
+            ["Electric Claw"] = 900,
+            ["Dragon Talon"] = 880,
+            ["Sharkman Karate"] = 860,
+            ["Death Step"] = 840,
+            ["Superhuman"] = 820,
+            ["Water Kung Fu"] = 600,
+            ["Electric"] = 550,
+            ["Dark Step"] = 500,
+            ["Combat"] = 100,
+
+            ["Cursed Dual Katana"] = 950,
+            ["True Triple Katana"] = 920,
+            ["Dark Blade"] = 900,
+            ["Shark Anchor"] = 890,
+            ["Hallow Scythe"] = 870,
+            ["Saber"] = 700,
+            ["Katana"] = 200
+        }
+    },
+    SecondSea = {
+        Enabled = true,
+        RequiredLevel = 700,
+        QuestGiver_CFrame = CFrame.new(-4841.83, 717.67, -2623.14),
+        TargetBossName = "Ice Admiral",
+        BossSpawn_CFrame = CFrame.new(1350.20, 87.00, -1320.40),
+        PortalNPC_CFrame = CFrame.new(-7859.09, 5544.19, -381.47),
+        StartQuestArgs = { "DressrosaQuest", "Check" },
+        TravelArgs = { "TravelDressrosa" }
+    }
+}
+
+-- ============================================================================
+-- 2. DỊCH VỤ & KHỞI TẠO KHÔNG BỊ TREO
+-- ============================================================================
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local CoreGui = game:GetService("CoreGui")
+
+local SEA_PLACE_IDS = {
+    FirstSea = { [2753915549] = true },
+    SecondSea = { [4442272183] = true },
+    ThirdSea = { [7449423635] = true }
+}
+
+local LocalPlayer = Players.LocalPlayer
+while not LocalPlayer do
+    task.wait(0.1)
+    LocalPlayer = Players.LocalPlayer
+end
+
+task.spawn(function()
+    if not game:IsLoaded() then
+        pcall(function() game.Loaded:Wait() end)
+    end
+    local dataFolder = LocalPlayer:FindFirstChild("Data") or LocalPlayer:WaitForChild("Data", 10)
+    if dataFolder and not dataFolder:FindFirstChild("Level") then
+        dataFolder:WaitForChild("Level", 10)
+    end
+end)
+
+local remotesFolder = ReplicatedStorage:FindFirstChild("Remotes") or ReplicatedStorage:WaitForChild("Remotes", 10)
+local CommF = remotesFolder and (remotesFolder:FindFirstChild("CommF_") or remotesFolder:WaitForChild("CommF_", 10))
+
+-- ============================================================================
+-- 3. BẢNG DỮ LIỆU NHIỆM VỤ (FIRST SEA, SECOND SEA, THIRD SEA)
+-- ============================================================================
+local FirstSeaQuests = {
+    { MinLevel = 1,   MaxLevel = 9,   Island = "Starter Island",  QuestName = "BanditQuest1",    QuestLevel = 1, MonsterName = "Bandit",              NPC_CFrame = CFrame.new(1059.37, 15.45, 1550.42),   Spawn_CFrame = CFrame.new(1145.60, 16.32, 1632.10) },
+    { MinLevel = 10,  MaxLevel = 14,  Island = "Jungle",          QuestName = "JungleQuest",     QuestLevel = 1, MonsterName = "Monkey",              NPC_CFrame = CFrame.new(-1598.08, 35.55, 153.37),   Spawn_CFrame = CFrame.new(-1488.20, 23.10, 118.45) },
+    { MinLevel = 15,  MaxLevel = 29,  Island = "Jungle",          QuestName = "JungleQuest",     QuestLevel = 2, MonsterName = "Gorilla",             NPC_CFrame = CFrame.new(-1598.08, 35.55, 153.37),   Spawn_CFrame = CFrame.new(-1128.40, 40.25, -515.60) },
+    { MinLevel = 30,  MaxLevel = 39,  Island = "Pirate Village",  QuestName = "BuggyQuest1",     QuestLevel = 1, MonsterName = "Pirate",              NPC_CFrame = CFrame.new(-1141.07, 4.10, 3827.62),   Spawn_CFrame = CFrame.new(-1210.50, 4.75, 3915.20) },
+    { MinLevel = 40,  MaxLevel = 59,  Island = "Pirate Village",  QuestName = "BuggyQuest1",     QuestLevel = 2, MonsterName = "Brute",               NPC_CFrame = CFrame.new(-1141.07, 4.10, 3827.62),   Spawn_CFrame = CFrame.new(-1145.80, 14.80, 4290.15) },
+    { MinLevel = 60,  MaxLevel = 74,  Island = "Desert",          QuestName = "DesertQuest",     QuestLevel = 1, MonsterName = "Desert Bandit",       NPC_CFrame = CFrame.new(894.48, 5.46, 4392.43),     Spawn_CFrame = CFrame.new(932.10, 6.50, 4484.30) },
+    { MinLevel = 75,  MaxLevel = 89,  Island = "Desert",          QuestName = "DesertQuest",     QuestLevel = 2, MonsterName = "Desert Officer",      NPC_CFrame = CFrame.new(894.48, 5.46, 4392.43),     Spawn_CFrame = CFrame.new(1572.05, 10.55, 4373.20) },
+    { MinLevel = 90,  MaxLevel = 99,  Island = "Frozen Village",  QuestName = "FrostQuest",      QuestLevel = 1, MonsterName = "Snow Bandit",         NPC_CFrame = CFrame.new(1384.80, 87.30, -1298.90),  Spawn_CFrame = CFrame.new(1350.20, 87.00, -1320.40) },
+    { MinLevel = 100, MaxLevel = 119, Island = "Frozen Village",  QuestName = "FrostQuest",      QuestLevel = 2, MonsterName = "Snowman",             NPC_CFrame = CFrame.new(1384.80, 87.30, -1298.90),  Spawn_CFrame = CFrame.new(1201.40, 144.60, -1442.80) },
+    { MinLevel = 120, MaxLevel = 129, Island = "Marine Fortress", QuestName = "MarineQuest2",    QuestLevel = 1, MonsterName = "Chief Petty Officer", NPC_CFrame = CFrame.new(-5039.58, 27.35, 4324.68),  Spawn_CFrame = CFrame.new(-4881.20, 22.65, 4273.75) },
+    { MinLevel = 130, MaxLevel = 149, Island = "Marine Fortress", QuestName = "MarineQuest2",    QuestLevel = 2, MonsterName = "Vice Admiral",        NPC_CFrame = CFrame.new(-5039.58, 27.35, 4324.68),  Spawn_CFrame = CFrame.new(-5006.80, 126.50, 4353.10) },
+    { MinLevel = 150, MaxLevel = 174, Island = "Skylands",        QuestName = "SkyQuest",        QuestLevel = 1, MonsterName = "Sky Bandit",          NPC_CFrame = CFrame.new(-4841.83, 717.67, -2623.14), Spawn_CFrame = CFrame.new(-4955.40, 295.85, -2901.20) },
+    { MinLevel = 175, MaxLevel = 197, Island = "Skylands",        QuestName = "SkyQuest",        QuestLevel = 2, MonsterName = "Dark Master",         NPC_CFrame = CFrame.new(-4841.83, 717.67, -2623.14), Spawn_CFrame = CFrame.new(-5259.80, 391.40, -2229.10) },
+    { MinLevel = 198, MaxLevel = 206, Island = "Prison",          QuestName = "PrisonerQuest",   QuestLevel = 1, MonsterName = "Prisoner",            NPC_CFrame = CFrame.new(4854.16, 5.65, 740.15),     Spawn_CFrame = CFrame.new(5308.94, 0.54, 474.90) },
+    { MinLevel = 207, MaxLevel = 249, Island = "Prison",          QuestName = "PrisonerQuest",   QuestLevel = 2, MonsterName = "Dangerous Prisoner",  NPC_CFrame = CFrame.new(4854.16, 5.65, 740.15),     Spawn_CFrame = CFrame.new(5654.56, 15.64, 866.29) },
+    { MinLevel = 250, MaxLevel = 274, Island = "Colosseum",       QuestName = "ColosseumQuest",  QuestLevel = 1, MonsterName = "Toga Warrior",        NPC_CFrame = CFrame.new(-1580.04, 6.35, -2986.47),  Spawn_CFrame = CFrame.new(-1823.21, 50.60, -2740.66) },
+    { MinLevel = 275, MaxLevel = 299, Island = "Colosseum",       QuestName = "ColosseumQuest",  QuestLevel = 2, MonsterName = "Gladiator",           NPC_CFrame = CFrame.new(-1580.04, 6.35, -2986.47),  Spawn_CFrame = CFrame.new(-1267.89, 7.37, -3106.82) },
+    { MinLevel = 300, MaxLevel = 324, Island = "Magma Village",   QuestName = "MagmaQuest",      QuestLevel = 1, MonsterName = "Military Soldier",    NPC_CFrame = CFrame.new(-5313.37, 10.95, 8515.29),  Spawn_CFrame = CFrame.new(-5411.16, 11.08, 8454.29) },
+    { MinLevel = 325, MaxLevel = 374, Island = "Magma Village",   QuestName = "MagmaQuest",      QuestLevel = 2, MonsterName = "Military Spy",        NPC_CFrame = CFrame.new(-5313.37, 10.95, 8515.29),  Spawn_CFrame = CFrame.new(-5802.86, 83.26, 8828.96) },
+    { MinLevel = 375, MaxLevel = 399, Island = "Underwater City", QuestName = "FishmanQuest",    QuestLevel = 1, MonsterName = "Fishman Warrior",     NPC_CFrame = CFrame.new(61122.65, 18.49, 1569.39),  Spawn_CFrame = CFrame.new(60878.30, 18.48, 1543.75) },
+    { MinLevel = 400, MaxLevel = 449, Island = "Underwater City", QuestName = "FishmanQuest",    QuestLevel = 2, MonsterName = "Fishman Commando",    NPC_CFrame = CFrame.new(61122.65, 18.49, 1569.39),  Spawn_CFrame = CFrame.new(61922.63, 18.48, 1493.93) },
+    { MinLevel = 450, MaxLevel = 474, Island = "Upper Skylands",  QuestName = "SkyExp1Quest",    QuestLevel = 1, MonsterName = "God's Guard",         NPC_CFrame = CFrame.new(-4721.88, 843.87, -1949.96), Spawn_CFrame = CFrame.new(-4716.18, 845.27, -1913.11) },
+    { MinLevel = 475, MaxLevel = 524, Island = "Upper Skylands",  QuestName = "SkyExp1Quest",    QuestLevel = 2, MonsterName = "Shanda",              NPC_CFrame = CFrame.new(-7859.09, 5544.19, -381.47), Spawn_CFrame = CFrame.new(-7678.48, 5566.40, -497.28) },
+    { MinLevel = 525, MaxLevel = 549, Island = "Upper Skylands",  QuestName = "SkyExp2Quest",    QuestLevel = 1, MonsterName = "Royal Squad",         NPC_CFrame = CFrame.new(-7906.81, 5635.98, -1411.98), Spawn_CFrame = CFrame.new(-7624.25, 5658.13, -1467.35) },
+    { MinLevel = 550, MaxLevel = 624, Island = "Upper Skylands",  QuestName = "SkyExp2Quest",    QuestLevel = 2, MonsterName = "Royal Soldier",       NPC_CFrame = CFrame.new(-7906.81, 5635.98, -1411.98), Spawn_CFrame = CFrame.new(-7836.75, 5612.83, -1290.38) },
+    { MinLevel = 625, MaxLevel = 649, Island = "Fountain City",   QuestName = "FountainQuest",   QuestLevel = 1, MonsterName = "Galley Pirate",       NPC_CFrame = CFrame.new(5258.27, 38.52, 4050.03),   Spawn_CFrame = CFrame.new(5551.02, 41.64, 3930.41) },
+    { MinLevel = 650, MaxLevel = 700, Island = "Fountain City",   QuestName = "FountainQuest",   QuestLevel = 2, MonsterName = "Galley Captain",      NPC_CFrame = CFrame.new(5258.27, 38.52, 4050.03),   Spawn_CFrame = CFrame.new(5441.95, 42.50, 4950.06) }
+}
+
+local SecondSeaQuests = {
+    { MinLevel = 700,  MaxLevel = 724,  Island = "Kingdom of Rose", QuestName = "Area1Quest",        QuestLevel = 1, MonsterName = "Raider",            NPC_CFrame = CFrame.new(-427.72, 72.99, 1836.94),    Spawn_CFrame = CFrame.new(-741.80, 38.65, 1324.40) },
+    { MinLevel = 725,  MaxLevel = 774,  Island = "Kingdom of Rose", QuestName = "Area1Quest",        QuestLevel = 2, MonsterName = "Mercenary",         NPC_CFrame = CFrame.new(-427.72, 72.99, 1836.94),    Spawn_CFrame = CFrame.new(-938.25, 73.15, 1445.90) },
+    { MinLevel = 775,  MaxLevel = 799,  Island = "Kingdom of Rose", QuestName = "Area2Quest",        QuestLevel = 1, MonsterName = "Swan Pirate",       NPC_CFrame = CFrame.new(635.33, 73.49, 918.21),      Spawn_CFrame = CFrame.new(1058.20, 134.10, 1338.50) },
+    { MinLevel = 800,  MaxLevel = 874,  Island = "Kingdom of Rose", QuestName = "Area2Quest",        QuestLevel = 2, MonsterName = "Factory Staff",     NPC_CFrame = CFrame.new(635.33, 73.49, 918.21),      Spawn_CFrame = CFrame.new(305.40, 74.20, -148.60) },
+    { MinLevel = 875,  MaxLevel = 899,  Island = "Green Zone",      QuestName = "MarineQuest3",      QuestLevel = 1, MonsterName = "Marine Lieutenant", NPC_CFrame = CFrame.new(-2440.79, 73.04, -3217.70), Spawn_CFrame = CFrame.new(-2918.40, 72.90, -2965.10) },
+    { MinLevel = 900,  MaxLevel = 949,  Island = "Green Zone",      QuestName = "MarineQuest3",      QuestLevel = 2, MonsterName = "Marine Captain",    NPC_CFrame = CFrame.new(-2440.79, 73.04, -3217.70), Spawn_CFrame = CFrame.new(-1869.50, 73.10, -3320.80) },
+    { MinLevel = 950,  MaxLevel = 974,  Island = "Graveyard",       QuestName = "ZombieQuest",       QuestLevel = 1, MonsterName = "Zombie",            NPC_CFrame = CFrame.new(-5494.68, 48.50, -794.59),  Spawn_CFrame = CFrame.new(-5655.20, 48.50, -752.30) },
+    { MinLevel = 975,  MaxLevel = 999,  Island = "Graveyard",       QuestName = "ZombieQuest",       QuestLevel = 2, MonsterName = "Vampire",           NPC_CFrame = CFrame.new(-5494.68, 48.50, -794.59),  Spawn_CFrame = CFrame.new(-6032.90, 7.20, -1315.40) },
+    { MinLevel = 1000, MaxLevel = 1049, Island = "Snow Mountain",   QuestName = "SnowMountainQuest", QuestLevel = 1, MonsterName = "Snow Trooper",      NPC_CFrame = CFrame.new(607.07, 401.44, -5370.55), Spawn_CFrame = CFrame.new(548.20, 401.50, -5342.10) },
+    { MinLevel = 1050, MaxLevel = 1099, Island = "Snow Mountain",   QuestName = "SnowMountainQuest", QuestLevel = 2, MonsterName = "Winter Warrior",    NPC_CFrame = CFrame.new(607.07, 401.44, -5370.55), Spawn_CFrame = CFrame.new(1224.80, 438.20, -5178.40) },
+    { MinLevel = 1100, MaxLevel = 1124, Island = "Hot and Cold",    QuestName = "IceSideQuest",      QuestLevel = 1, MonsterName = "Lab Subordinate",   NPC_CFrame = CFrame.new(-6061.84, 15.92, -4902.03), Spawn_CFrame = CFrame.new(-5765.40, 15.95, -4976.80) },
+    { MinLevel = 1125, MaxLevel = 1199, Island = "Hot and Cold",    QuestName = "IceSideQuest",      QuestLevel = 2, MonsterName = "Horned Warrior",    NPC_CFrame = CFrame.new(-6061.84, 15.92, -4902.03), Spawn_CFrame = CFrame.new(-6398.10, 15.95, -5712.60) },
+    { MinLevel = 1200, MaxLevel = 1249, Island = "Hot and Cold",    QuestName = "FireSideQuest",     QuestLevel = 1, MonsterName = "Magma Ninja",       NPC_CFrame = CFrame.new(-5429.04, 15.97, -5297.65), Spawn_CFrame = CFrame.new(-5442.30, 16.00, -5865.20) },
+    { MinLevel = 1250, MaxLevel = 1349, Island = "Hot and Cold",    QuestName = "FireSideQuest",     QuestLevel = 2, MonsterName = "Lava Pirate",       NPC_CFrame = CFrame.new(-5429.04, 15.97, -5297.65), Spawn_CFrame = CFrame.new(-5210.50, 42.10, -4725.90) },
+    { MinLevel = 1350, MaxLevel = 1374, Island = "Cursed Ship",     QuestName = "ShipQuest1",        QuestLevel = 1, MonsterName = "Ship Deckhand",     NPC_CFrame = CFrame.new(919.64, 125.96, 32869.97),  Spawn_CFrame = CFrame.new(1156.40, 125.95, 32945.20) },
+    { MinLevel = 1375, MaxLevel = 1424, Island = "Cursed Ship",     QuestName = "ShipQuest1",        QuestLevel = 2, MonsterName = "Ship Engineer",     NPC_CFrame = CFrame.new(919.64, 125.96, 32869.97),  Spawn_CFrame = CFrame.new(968.80, 125.95, 33245.70) },
+    { MinLevel = 1425, MaxLevel = 1449, Island = "Cursed Ship",     QuestName = "ShipQuest2",        QuestLevel = 1, MonsterName = "Ship Steward",      NPC_CFrame = CFrame.new(919.64, 125.96, 32869.97),  Spawn_CFrame = CFrame.new(918.20, 141.10, 33432.50) },
+    { MinLevel = 1450, MaxLevel = 2600, Island = "Cursed Ship",     QuestName = "ShipQuest2",        QuestLevel = 2, MonsterName = "Ship Officer",      NPC_CFrame = CFrame.new(919.64, 125.96, 32869.97),  Spawn_CFrame = CFrame.new(1036.50, 181.20, 33315.40) }
+}
+
+local ThirdSeaQuests = {
+    { MinLevel = 1500, MaxLevel = 1524, Island = "Port Town",       QuestName = "PyratesPortQuest",    QuestLevel = 1, MonsterName = "Pirate Millionaire",   NPC_CFrame = CFrame.new(-290.68, 43.76, 5579.89),   Spawn_CFrame = CFrame.new(-372.40, 43.80, 5624.10) },
+    { MinLevel = 1525, MaxLevel = 1574, Island = "Port Town",       QuestName = "PyratesPortQuest",    QuestLevel = 2, MonsterName = "Pistol Billionaire",   NPC_CFrame = CFrame.new(-290.68, 43.76, 5579.89),   Spawn_CFrame = CFrame.new(-465.80, 73.20, 5968.50) },
+    { MinLevel = 1575, MaxLevel = 1599, Island = "Hydra Island",    QuestName = "AmazonQuest",         QuestLevel = 1, MonsterName = "Dragon Crew Warrior", NPC_CFrame = CFrame.new(5832.83, 1013.90, -73.51), Spawn_CFrame = CFrame.new(6301.20, 1013.90, -112.40) },
+    { MinLevel = 1600, MaxLevel = 1624, Island = "Hydra Island",    QuestName = "AmazonQuest",         QuestLevel = 2, MonsterName = "Dragon Crew Archer",  NPC_CFrame = CFrame.new(5832.83, 1013.90, -73.51), Spawn_CFrame = CFrame.new(6718.50, 1013.90, -184.70) },
+    { MinLevel = 1625, MaxLevel = 1699, Island = "Hydra Island",    QuestName = "AmazonQuest2",        QuestLevel = 1, MonsterName = "Female Islander",     NPC_CFrame = CFrame.new(5446.87, 601.63, 747.46),   Spawn_CFrame = CFrame.new(4765.10, 601.60, 612.80) },
+    { MinLevel = 1700, MaxLevel = 1774, Island = "Hydra Island",    QuestName = "AmazonQuest2",        QuestLevel = 2, MonsterName = "Giant Islander",      NPC_CFrame = CFrame.new(5446.87, 601.63, 747.46),   Spawn_CFrame = CFrame.new(4532.60, 601.60, 418.20) },
+    { MinLevel = 1775, MaxLevel = 1799, Island = "Great Tree",      QuestName = "MarineTreeQuest",     QuestLevel = 1, MonsterName = "Marine Commodore",    NPC_CFrame = CFrame.new(2179.98, 28.73, -6740.05), Spawn_CFrame = CFrame.new(2485.30, 73.10, -7562.40) },
+    { MinLevel = 1800, MaxLevel = 1899, Island = "Great Tree",      QuestName = "MarineTreeQuest",     QuestLevel = 2, MonsterName = "Marine Rear Admiral", NPC_CFrame = CFrame.new(2179.98, 28.73, -6740.05), Spawn_CFrame = CFrame.new(2248.90, 122.40, -6954.80) },
+    { MinLevel = 1900, MaxLevel = 1974, Island = "Floating Turtle", QuestName = "AmbushQuest",         QuestLevel = 1, MonsterName = "Fishman Raider",      NPC_CFrame = CFrame.new(-10581.65, 331.78, -8757.50),Spawn_CFrame = CFrame.new(-10553.20, 331.80, -8924.60) },
+    { MinLevel = 1975, MaxLevel = 2074, Island = "Floating Turtle", QuestName = "AmbushQuest",         QuestLevel = 2, MonsterName = "Fishman Captain",     NPC_CFrame = CFrame.new(-10581.65, 331.78, -8757.50),Spawn_CFrame = CFrame.new(-10964.40, 423.10, -9015.30) },
+    { MinLevel = 2075, MaxLevel = 2124, Island = "Haunted Castle",  QuestName = "HauntedQuest1",       QuestLevel = 1, MonsterName = "Reborn Skeleton",     NPC_CFrame = CFrame.new(-9516.99, 142.13, 5786.06),  Spawn_CFrame = CFrame.new(-8761.50, 142.10, 6012.40) },
+    { MinLevel = 2125, MaxLevel = 2199, Island = "Haunted Castle",  QuestName = "HauntedQuest1",       QuestLevel = 2, MonsterName = "Living Zombie",       NPC_CFrame = CFrame.new(-9516.99, 142.13, 5786.06),  Spawn_CFrame = CFrame.new(-10145.20, 142.10, 5928.70) },
+    { MinLevel = 2200, MaxLevel = 2249, Island = "Haunted Castle",  QuestName = "HauntedQuest2",       QuestLevel = 1, MonsterName = "Demonic Soul",        NPC_CFrame = CFrame.new(-9516.99, 142.13, 5786.06),  Spawn_CFrame = CFrame.new(-9528.40, 172.10, 6198.30) },
+    { MinLevel = 2250, MaxLevel = 2299, Island = "Haunted Castle",  QuestName = "HauntedQuest2",       QuestLevel = 2, MonsterName = "Posessed Mummy",      NPC_CFrame = CFrame.new(-9516.99, 142.13, 5786.06),  Spawn_CFrame = CFrame.new(-9564.80, 5.90, 6085.10) },
+    { MinLevel = 2300, MaxLevel = 2349, Island = "Sea of Treats",   QuestName = "NutsIslandQuest",     QuestLevel = 1, MonsterName = "Peanut Scout",        NPC_CFrame = CFrame.new(-2104.53, 38.10, -10194.21),Spawn_CFrame = CFrame.new(-2143.20, 38.10, -10112.50) },
+    { MinLevel = 2350, MaxLevel = 2399, Island = "Sea of Treats",   QuestName = "NutsIslandQuest",     QuestLevel = 2, MonsterName = "Peanut President",    NPC_CFrame = CFrame.new(-2104.53, 38.10, -10194.21),Spawn_CFrame = CFrame.new(-2218.70, 38.10, -10468.90) },
+    { MinLevel = 2400, MaxLevel = 2449, Island = "Sea of Treats",   QuestName = "IceCreamIslandQuest", QuestLevel = 1, MonsterName = "Ice Cream Chef",      NPC_CFrame = CFrame.new(-819.37, 65.81, -10964.48), Spawn_CFrame = CFrame.new(-872.40, 65.80, -10982.30) },
+    { MinLevel = 2450, MaxLevel = 2600, Island = "Sea of Treats",   QuestName = "IceCreamIslandQuest", QuestLevel = 2, MonsterName = "Ice Cream Commander", NPC_CFrame = CFrame.new(-819.37, 65.81, -10964.48), Spawn_CFrame = CFrame.new(-612.80, 128.40, -11045.60) }
+}
+
+-- ============================================================================
+-- 4. GIAO DIỆN TRẠNG THÁI TỐI GIẢN (OVERLAY UI)
+-- ============================================================================
+local StatusState = {
+    Action = "Đang khởi tạo...",
+    Target = "None",
+    Sea = tostring(game.PlaceId)
+}
+
+local function GetSafeGuiParent()
+    local ok, parent = pcall(function()
+        local testFolder = Instance.new("Folder")
+        testFolder.Parent = CoreGui
+        testFolder:Destroy()
+        return CoreGui
+    end)
+    if ok and parent then
+        return parent
+    end
+    return LocalPlayer:FindFirstChild("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
+end
+
+local function CreateOverlayUI()
+    local guiParent = GetSafeGuiParent()
+    if not guiParent then return end
+
+    local existing = guiParent:FindFirstChild("KaitunStatusHUD")
+    if existing then
+        pcall(function() existing:Destroy() end)
+    end
+
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "KaitunStatusHUD"
+    screenGui.ResetOnSpawn = false
+    screenGui.DisplayOrder = 999
+    screenGui.IgnoreGuiInset = true
+    screenGui.Parent = guiParent
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 295, 0, 148)
+    frame.Position = UDim2.new(0, 16, 0, 60)
+    frame.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
+    frame.BackgroundTransparency = 0.12
+    frame.BorderSizePixel = 0
+    frame.Active = true
+    frame.Draggable = true
+    frame.ZIndex = 10
+    frame.Parent = screenGui
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = frame
+
+    local titleLabel = Instance.new("TextLabel")
+    titleLabel.Size = UDim2.new(1, -20, 0, 26)
+    titleLabel.Position = UDim2.new(0, 10, 0, 6)
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Font = Enum.Font.GothamBold
+    titleLabel.TextSize = 14
+    titleLabel.TextColor3 = Color3.fromRGB(110, 210, 255)
+    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    titleLabel.Text = "KAITUN SYSTEM MONITOR"
+    titleLabel.ZIndex = 11
+    titleLabel.Parent = frame
+
+    local infoLabel = Instance.new("TextLabel")
+    infoLabel.Size = UDim2.new(1, -20, 0, 74)
+    infoLabel.Position = UDim2.new(0, 10, 0, 34)
+    infoLabel.BackgroundTransparency = 1
+    infoLabel.Font = Enum.Font.Gotham
+    infoLabel.TextSize = 12
+    infoLabel.TextColor3 = Color3.fromRGB(235, 240, 245)
+    infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+    infoLabel.TextYAlignment = Enum.TextYAlignment.Top
+    infoLabel.TextWrapped = true
+    infoLabel.ZIndex = 11
+    infoLabel.Parent = frame
+
+    local toggleBtn = Instance.new("TextButton")
+    toggleBtn.Size = UDim2.new(1, -20, 0, 26)
+    toggleBtn.Position = UDim2.new(0, 10, 1, -34)
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(38, 130, 82)
+    toggleBtn.Font = Enum.Font.GothamBold
+    toggleBtn.TextSize = 12
+    toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+    toggleBtn.Text = "TRẠNG THÁI: ĐANG BẬT"
+    toggleBtn.ZIndex = 12
+    toggleBtn.Parent = frame
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    btnCorner.Parent = toggleBtn
+
+    toggleBtn.MouseButton1Click:Connect(function()
+        getgenv().KaitunConfig.Enabled = not getgenv().KaitunConfig.Enabled
+        if getgenv().KaitunConfig.Enabled then
+            toggleBtn.BackgroundColor3 = Color3.fromRGB(38, 130, 82)
+            toggleBtn.Text = "TRẠNG THÁI: ĐANG BẬT"
+        else
+            toggleBtn.BackgroundColor3 = Color3.fromRGB(165, 55, 55)
+            toggleBtn.Text = "TRẠNG THÁI: TẠM DỪNG"
+            StatusState.Action = "Đã tạm dừng bởi người dùng"
+        end
+    end)
+
+    task.spawn(function()
+        while screenGui and screenGui.Parent do
+            local data = LocalPlayer:FindFirstChild("Data")
+            local lvl = data and data:FindFirstChild("Level") and data.Level.Value or 0
+            local beli = data and data:FindFirstChild("Beli") and data.Beli.Value or 0
+            local frags = data and data:FindFirstChild("Fragments") and data.Fragments.Value or 0
+
+            infoLabel.Text = string.format(
+                "Sea: %s | Level: %d\nBeli: %d | Fragments: %d\nMục tiêu: %s\nTiến trình: %s",
+                StatusState.Sea, lvl, beli, frags, StatusState.Target, StatusState.Action
+            )
+            task.wait(0.4)
+        end
+    end)
+end
+
+-- ============================================================================
+-- 5. DI CHUYỂN WAYPOINT MƯỢT SANG ĐẢO & NHẶT TRÁI RƠI CHUẨN
+-- ============================================================================
+local activeTween = nil
+local tweenToken = 0
+
+local function EnsureCameraFollowsCharacter(char)
+    local activeChar = char or LocalPlayer.Character
+    local hum = activeChar and activeChar:FindFirstChildOfClass("Humanoid")
+    local cam = workspace.CurrentCamera
+    if cam and hum then
+        pcall(function()
+            cam.CameraType = Enum.CameraType.Custom
+            cam.CameraSubject = hum
+        end)
+    end
+end
+
+local function StopTween()
+    tweenToken += 1
+    if activeTween then
+        pcall(function()
+            activeTween:Cancel()
+        end)
+        activeTween = nil
+    end
+end
+
+local function BuildWaypoints(startPos, targetCFrame)
+    local cfg = getgenv().KaitunConfig.Movement
+    local segmentLength = cfg.SegmentLength or 750
+    local safeY = cfg.SafeFlightY or 380
+    local liftThreshold = cfg.MinTravelForLift or 550
+
+    local endPos = targetCFrame.Position
+    local totalDistance = (endPos - startPos).Magnitude
+    local waypoints = {}
+
+    if totalDistance <= segmentLength then
+        table.insert(waypoints, targetCFrame)
+        return waypoints
+    end
+
+    local useElevatedTransit = totalDistance >= liftThreshold
+    local steps = math.max(1, math.ceil(totalDistance / segmentLength))
+
+    for i = 1, steps - 1 do
+        local alpha = i / steps
+        local point = startPos:Lerp(endPos, alpha)
+        if useElevatedTransit then
+            local peakY = math.max(startPos.Y, endPos.Y, safeY)
+            point = Vector3.new(point.X, peakY, point.Z)
+        end
+        table.insert(waypoints, CFrame.new(point))
+    end
+
+    table.insert(waypoints, targetCFrame)
+    return waypoints
+end
+
+local function TweenSingleSegment(waypointCFrame, token)
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return false end
+
+    EnsureCameraFollowsCharacter(character)
+
+    local distance = (hrp.Position - waypointCFrame.Position).Magnitude
+    if distance < 3 then
+        return true
+    end
+
+    local speed = math.max(1, getgenv().KaitunConfig.TweenSpeed or 300)
+    local duration = distance / speed
+    local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Linear)
+
+    local ok, tween = pcall(function()
+        return TweenService:Create(hrp, tweenInfo, { CFrame = waypointCFrame })
+    end)
+    if not ok or not tween then
+        return false
+    end
+
+    activeTween = tween
+    local completed = false
+    local aborted = false
+
+    local conn = tween.Completed:Connect(function(playbackState)
+        if playbackState == Enum.PlaybackState.Completed then
+            completed = true
+        else
+            aborted = true
+        end
+    end)
+
+    tween:Play()
+
+    local cfg = getgenv().KaitunConfig.Movement
+    local checkInterval = cfg.StuckCheckInterval or 0.65
+    local minProgress = cfg.MinProgressStuds or 12
+    local maxStuckTime = cfg.MaxStuckTime or 3.0
+
+    local lastPos = hrp.Position
+    local stuckElapsed = 0
+    local startClock = os.clock()
+
+    while not completed and not aborted do
+        if not getgenv().KaitunConfig.Enabled or token ~= tweenToken then
+            aborted = true
+            break
+        end
+
+        local currentChar = LocalPlayer.Character
+        local currentHrp = currentChar and currentChar:FindFirstChild("HumanoidRootPart")
+        if not currentHrp or not currentHrp.Parent then
+            aborted = true
+            break
+        end
+
+        task.wait(checkInterval)
+        if completed or aborted or token ~= tweenToken then
+            break
+        end
+
+        local currentCharAfter = LocalPlayer.Character
+        local currentHrpAfter = currentCharAfter and currentCharAfter:FindFirstChild("HumanoidRootPart")
+        if not currentHrpAfter then
+            aborted = true
+            break
+        end
+
+        local movedDistance = (currentHrpAfter.Position - lastPos).Magnitude
+        if movedDistance < minProgress then
+            stuckElapsed += checkInterval
+            if stuckElapsed >= maxStuckTime then
+                aborted = true
+                break
+            end
+        else
+            stuckElapsed = 0
+            lastPos = currentHrpAfter.Position
+        end
+
+        if (os.clock() - startClock) > (duration + 5) then
+            aborted = true
+            break
+        end
+    end
+
+    if conn then
+        conn:Disconnect()
+    end
+
+    if aborted or not completed then
+        pcall(function()
+            tween:Cancel()
+        end)
+        if activeTween == tween then
+            activeTween = nil
+        end
+        return false
+    end
+
+    if activeTween == tween then
+        activeTween = nil
+    end
+    return true
+end
+
+local function TweenTo(targetCFrame)
+    if not targetCFrame then return false end
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return false end
+
+    StopTween()
+    local myToken = tweenToken
+    local waypoints = BuildWaypoints(hrp.Position, targetCFrame)
+
+    for _, wp in ipairs(waypoints) do
+        if not getgenv().KaitunConfig.Enabled or myToken ~= tweenToken then
+            return false
+        end
+
+        local okSegment = TweenSingleSegment(wp, myToken)
+        if not okSegment then
+            return false
+        end
+    end
+
+    return true
+end
+
+-- ============================================================================
+-- 6. NHIỆM VỤ, DEBUG NPC, HITBOX (NO FOV), ĐÁNH QUÁI & NHẶT TRÁI
+-- ============================================================================
+local AbilityRuntime = { LastBuyCheck = 0, Owned = { Geppo = false, Buso = false, Soru = false } }
+local FightingStyleRuntime = { LastCheck = 0, Owned = {} }
+local RaceRuntime = { LastCheck = 0 }
+local RaceQuestRuntime = { LastTick = 0, V2Step = "Start", V3Step = "Start" }
+local FruitRuntime = { LastScan = 0 }
+local CombatRuntime = { LastAttack = 0, LastEquip = 0, AsyncTarget = nil, AsyncMoving = false }
+local QuestRuntime = { TriedQuestName = nil, AttemptCount = 0, LastTryClock = 0 }
+local ExpandedHitboxes = {}
+
+local function RemoveEnemyFovVisuals(enemy)
+    if not enemy or not enemy.Parent then return end
+    for _, desc in ipairs(enemy:GetDescendants()) do
+        local n = desc.Name:lower()
+        if n:find("fov") or n:find("hitbox") or n:find("circle") or n:find("ring") or n:find("box") then
+            if desc:IsA("BasePart") or desc:IsA("SelectionBox") or desc:IsA("BoxHandleAdornment") or desc:IsA("CylinderHandleAdornment") or desc:IsA("BillboardGui") or desc:IsA("SurfaceGui") then
+                pcall(function()
+                    desc:Destroy()
+                end)
+            end
+        end
+    end
+end
+
+local function RestoreEnemyHitbox(enemy)
+    local orig = ExpandedHitboxes[enemy]
+    if not orig then return end
+
+    if orig.Root and orig.Root.Parent then
+        pcall(function()
+            orig.Root.Size = orig.Size
+            orig.Root.CanCollide = orig.CanCollide
+            orig.Root.Massless = orig.Massless
+        end)
+    end
+    ExpandedHitboxes[enemy] = nil
+end
+
+local function ApplyEnemyHitboxNoFov(enemy)
+    local hbCfg = getgenv().KaitunConfig.Hitbox
+    if not hbCfg or not hbCfg.Enabled or not enemy or not enemy.Parent then
+        return
+    end
+
+    RemoveEnemyFovVisuals(enemy)
+
+    local hum = enemy:FindFirstChildOfClass("Humanoid")
+    local root = enemy:FindFirstChild("HumanoidRootPart")
+    if not hum or not root or hum.Health <= 0 then
+        RestoreEnemyHitbox(enemy)
+        return
+    end
+
+    if not ExpandedHitboxes[enemy] then
+        ExpandedHitboxes[enemy] = {
+            Root = root,
+            Size = root.Size,
+            CanCollide = root.CanCollide,
+            Massless = root.Massless
+        }
+    end
+
+    pcall(function()
+        root.CanCollide = false
+        root.Massless = true
+        root.Size = hbCfg.Size or Vector3.new(28, 28, 28)
+    end)
+end
+
+local function CleanupEnemyStates(keepTarget)
+    for enemy in pairs(ExpandedHitboxes) do
+        if enemy ~= keepTarget then
+            RestoreEnemyHitbox(enemy)
+        else
+            local hum = enemy and enemy.Parent and enemy:FindFirstChildOfClass("Humanoid")
+            if not hum or hum.Health <= 0 then
+                RestoreEnemyHitbox(enemy)
+            end
+        end
+    end
+end
+
+local function GetCurrentSeaKey()
+    local pid = game.PlaceId
+    if SEA_PLACE_IDS.FirstSea[pid] then return "Sea1" end
+    if SEA_PLACE_IDS.SecondSea[pid] then return "Sea2" end
+    if SEA_PLACE_IDS.ThirdSea[pid] then return "Sea3" end
+    return nil
+end
+
+local function GetPlayerLevel()
+    local data = LocalPlayer:FindFirstChild("Data")
+    local levelObj = data and data:FindFirstChild("Level")
+    return levelObj and levelObj.Value or 0
+end
+
+local function DebugQuestAndNearestNPC(questData)
+    local character = LocalPlayer and LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    local originPos = hrp and hrp.Position or (questData and questData.NPC_CFrame and questData.NPC_CFrame.Position) or Vector3.zero
+
+    local nearestName = "Không tìm thấy"
+    local nearestDist = math.huge
+    local nearestPos = nil
+
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        local isCandidate = false
+        local anchorPart = nil
+        local candidateName = nil
+
+        if obj:IsA("Model") and obj ~= character then
+            local head = obj:FindFirstChild("Head")
+            local root = obj:FindFirstChild("HumanoidRootPart")
+            local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+            local click = obj:FindFirstChildWhichIsA("ClickDetector", true)
+            if prompt or click or head or root then
+                isCandidate = true
+                candidateName = obj.Name
+                anchorPart = root or head or obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")
+            end
+        elseif (obj:IsA("ClickDetector") or obj:IsA("ProximityPrompt")) and obj.Parent then
+            local parent = obj.Parent
+            if parent:IsA("BasePart") then
+                isCandidate = true
+                candidateName = parent.Parent and parent.Parent:IsA("Model") and parent.Parent.Name or parent.Name
+                anchorPart = parent
+            elseif parent:IsA("Model") then
+                isCandidate = true
+                candidateName = parent.Name
+                anchorPart = parent.PrimaryPart or parent:FindFirstChildWhichIsA("BasePart", true)
+            end
+        end
+
+        if isCandidate and anchorPart then
+            local dist = (anchorPart.Position - originPos).Magnitude
+            if dist < nearestDist then
+                nearestDist = dist
+                nearestPos = anchorPart.Position
+                nearestName = candidateName or obj.Name
+            end
+        end
+    end
+
+    local activeQuestTexts = {}
+    local playerGui = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+    if playerGui then
+        local mainGui = playerGui:FindFirstChild("Main")
+        local questGui = mainGui and mainGui:FindFirstChild("Quest")
+        if questGui then
+            table.insert(activeQuestTexts, "Main.Quest.Visible=" .. tostring(questGui.Visible))
+            for _, desc in ipairs(questGui:GetDescendants()) do
+                if desc:IsA("TextLabel") and desc.Text ~= "" then
+                    table.insert(activeQuestTexts, desc.Name .. ": " .. desc.Text:gsub("\n", " | "))
+                end
+            end
+        end
+    end
+
+    if LocalPlayer then
+        for _, child in ipairs(LocalPlayer:GetChildren()) do
+            if child.Name:lower():find("quest") then
+                local valText = child:IsA("ValueBase") and tostring(child.Value) or child.ClassName
+                table.insert(activeQuestTexts, "Player." .. child.Name .. "=" .. valText)
+            end
+        end
+    end
+
+    print("================ [DEBUG QUEST & NPC] ================")
+    if questData then
+        print(string.format(
+            "Script Quest -> Name: %s | Level: %s | Monster: %s",
+            tostring(questData.QuestName),
+            tostring(questData.QuestLevel),
+            tostring(questData.MonsterName)
+        ))
+    end
+    print(string.format(
+        "NPC Gần Nhất -> Tên: %s | Khoảng cách: %.1f studs | Tọa độ: %s",
+        tostring(nearestName),
+        nearestDist == math.huge and -1 or nearestDist,
+        nearestPos and string.format("%.2f, %.2f, %.2f", nearestPos.X, nearestPos.Y, nearestPos.Z) or "N/A"
+    ))
+    print("Nhiệm vụ trong game ->", (#activeQuestTexts > 0 and table.concat(activeQuestTexts, " ; ") or "Không thấy dữ liệu nhiệm vụ đang mở"))
+    print("=====================================================")
+end
+
+local function HasActiveQuest(questData)
+    local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
+    local mainGui = playerGui and playerGui:FindFirstChild("Main")
+    local questGui = mainGui and mainGui:FindFirstChild("Quest")
+
+    if questGui and questGui.Visible then
+        return true
+    end
+
+    for _, child in ipairs(LocalPlayer:GetChildren()) do
+        if child.Name:lower():find("quest") then
+            if child:IsA("StringValue") and child.Value ~= "" then
+                return true
+            end
+            if child:FindFirstChild("Target") or child:FindFirstChild("Monster") or child:FindFirstChild("Count") then
+                return true
+            end
+        end
+    end
+
+    if playerGui then
+        for _, desc in ipairs(playerGui:GetDescendants()) do
+            if desc:IsA("TextLabel") and desc.Visible and desc.Text ~= "" then
+                local txt = desc.Text
+                if txt:match("%d+%s*/%s*%d+") then
+                    return true
+                end
+                if questData and questData.MonsterName and txt:lower():find(questData.MonsterName:lower(), 1, true) then
+                    return true
+                end
+            end
+        end
+    end
+
+    return false
+end
+
+local function FindNearbyQuestAnchor(npcCFrame, maxRadius)
+    local bestCFrame = npcCFrame
+    local bestDist = maxRadius or 65
+
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("ClickDetector") or obj:IsA("ProximityPrompt") then
+            local parent = obj.Parent
+            local part = nil
+            if parent and parent:IsA("BasePart") then
+                part = parent
+            elseif parent and parent:IsA("Model") then
+                part = parent.PrimaryPart or parent:FindFirstChildWhichIsA("BasePart", true)
+            end
+
+            if part then
+                local dist = (part.Position - npcCFrame.Position).Magnitude
+                if dist <= bestDist then
+                    bestDist = dist
+                    bestCFrame = part.CFrame * CFrame.new(0, 0, 3.5)
+                end
+            end
+        end
+    end
+
+    return bestCFrame
+end
+
+local function TryStartQuestReliable(questData)
+    if not questData then return false end
+    if QuestRuntime.TriedQuestName ~= questData.QuestName then
+        QuestRuntime.TriedQuestName = questData.QuestName
+        QuestRuntime.AttemptCount = 0
+    end
+
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return false end
+
+    local anchorCF = FindNearbyQuestAnchor(questData.NPC_CFrame, 65)
+    local distToNpc = (hrp.Position - anchorCF.Position).Magnitude
+
+    if distToNpc > 12 and QuestRuntime.AttemptCount < 2 then
+        TweenTo(anchorCF)
+    end
+
+    QuestRuntime.AttemptCount += 1
+    QuestRuntime.LastTryClock = os.clock()
+
+    if CommF then
+        local attempts = {
+            { "StartQuest", questData.QuestName, questData.QuestLevel },
+            { "StartQuest", questData.QuestName },
+            { "StartQuest", questData.QuestName, tostring(questData.QuestLevel) }
+        }
+
+        for _, args in ipairs(attempts) do
+            pcall(function()
+                CommF:InvokeServer(unpack(args))
+            end)
+            task.wait(0.1)
+            if HasActiveQuest(questData) then
+                return true
+            end
+        end
+    end
+
+    if getgenv().KaitunConfig.DebugQuestLog and QuestRuntime.AttemptCount == 1 then
+        DebugQuestAndNearestNPC(questData)
+    end
+
+    return HasActiveQuest(questData) or (QuestRuntime.AttemptCount >= 2)
+end
+
+local function IsValidEnemy(enemy, expectedName)
+    if not enemy or not enemy:IsA("Model") or enemy.Name ~= expectedName then
+        return false
+    end
+    local humanoid = enemy:FindFirstChildOfClass("Humanoid")
+    local root = enemy:FindFirstChild("HumanoidRootPart")
+    return humanoid ~= nil and root ~= nil and humanoid.Health > 0
+end
+
+local function FindLivingEnemyByName(enemyName, referencePos)
+    local enemies = workspace:FindFirstChild("Enemies")
+    if not enemies then return nil end
+
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    local anchor = referencePos or (hrp and hrp.Position)
+    local bestEnemy = nil
+    local shortestDist = math.huge
+
+    for _, enemy in ipairs(enemies:GetChildren()) do
+        if IsValidEnemy(enemy, enemyName) then
+            RemoveEnemyFovVisuals(enemy)
+            local root = enemy:FindFirstChild("HumanoidRootPart")
+            if anchor and root then
+                local dist = (root.Position - anchor).Magnitude
+                if dist < shortestDist then
+                    shortestDist = dist
+                    bestEnemy = enemy
+                end
+            elseif not bestEnemy then
+                bestEnemy = enemy
+            end
+        else
+            RestoreEnemyHitbox(enemy)
+        end
+    end
+    return bestEnemy
+end
+
+local function GetHorizontalYaw(fromPos, toPos)
+    local dx = toPos.X - fromPos.X
+    local dz = toPos.Z - fromPos.Z
+    if (dx * dx + dz * dz) < 1e-4 then
+        return 0
+    end
+    return math.atan2(-dx, -dz)
+end
+
+local function GetHighStandingAttackCFrame(targetMonster)
+    local root = targetMonster and targetMonster:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+
+    local anchorPos = root.Position
+    local height = math.clamp(getgenv().KaitunConfig.FarmHeight or 6, 4, 16)
+    local reach = math.clamp(getgenv().KaitunConfig.AttackReach or 3, 2, 7)
+
+    local standPos = Vector3.new(anchorPos.X, anchorPos.Y + height, anchorPos.Z - reach)
+    local yawToEnemy = GetHorizontalYaw(standPos, anchorPos)
+
+    return CFrame.new(standPos) * CFrame.Angles(0, yawToEnemy, 0)
+end
+
+local function EnsureCombatToolEquipped(character)
+    if not character then return nil end
+    local tool = character:FindFirstChildOfClass("Tool")
+    if tool then return tool end
+
+    local now = os.clock()
+    if (now - CombatRuntime.LastEquip) < 0.35 then
+        return nil
+    end
+    CombatRuntime.LastEquip = now
+
+    local equipped = EquipBestWeapon()
+    if equipped and equipped.Parent == character then
+        return equipped
+    end
+
+    local bp = LocalPlayer:FindFirstChild("Backpack")
+    local hum = character:FindFirstChildOfClass("Humanoid")
+    if bp and hum then
+        for _, item in ipairs(bp:GetChildren()) do
+            if item:IsA("Tool") and item.ToolTip ~= "Blox Fruit" then
+                pcall(function()
+                    hum:EquipTool(item)
+                end)
+                return item
+            end
+        end
+        local fallbackTool = bp:FindFirstChildOfClass("Tool")
+        if fallbackTool then
+            pcall(function()
+                hum:EquipTool(fallbackTool)
+            end)
+            return fallbackTool
+        end
+    end
+    return nil
+end
+
+local function PerformSuperFastAttack(targetMonster)
+    local cfg = getgenv().KaitunConfig.Combat
+    if not cfg then return end
+
+    local interval = cfg.FastAttack and (cfg.SuperFastInterval or 0.03) or 0.08
+    local now = os.clock()
+    if (now - CombatRuntime.LastAttack) < interval then
+        return
+    end
+    CombatRuntime.LastAttack = now
+
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    local targetRoot = targetMonster and targetMonster:FindFirstChild("HumanoidRootPart")
+    if not character or not hrp or not targetRoot then return end
+
+    EnsureCameraFollowsCharacter(character)
+    ApplyEnemyHitboxNoFov(targetMonster)
+
+    local hum = character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        pcall(function()
+            hum.PlatformStand = false
+            hum.Sit = false
+            local st = hum:GetState()
+            if st == Enum.HumanoidStateType.Seated
+                or st == Enum.HumanoidStateType.PlatformStanding
+                or st == Enum.HumanoidStateType.FallingDown
+                or st == Enum.HumanoidStateType.Ragdoll then
+                hum:ChangeState(Enum.HumanoidStateType.Running)
+            end
+        end)
+    end
+
+    local tool = EnsureCombatToolEquipped(character)
+    local burst = math.clamp(cfg.BurstCount or 4, 1, 10)
+
+    if tool and cfg.UseToolActivateDirect then
+        for _ = 1, burst do
+            pcall(function()
+                tool:Activate()
+            end)
+        end
+    end
+
+    if cfg.UseMouseClick then
+        local cam = workspace.CurrentCamera
+        local vp = cam and cam.ViewportSize or Vector2.new(1000, 600)
+        local clickX = math.floor(vp.X * 0.5)
+        local clickY = math.floor(vp.Y * 0.5)
+        pcall(function()
+            VirtualInputManager:SendMouseButtonEvent(clickX, clickY, 0, true, game, 1)
+            VirtualInputManager:SendMouseButtonEvent(clickX, clickY, 0, false, game, 1)
+        end)
+    end
+end
+
+local function FarmAndHitTarget(targetMonster)
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    local targetRoot = targetMonster and targetMonster:FindFirstChild("HumanoidRootPart")
+    if not hrp or not targetMonster or not targetRoot then return end
+
+    ApplyEnemyHitboxNoFov(targetMonster)
+    EnsureCombatToolEquipped(character)
+
+    local desiredCF = GetHighStandingAttackCFrame(targetMonster)
+    if desiredCF then
+        local distToSpot = (hrp.Position - desiredCF.Position).Magnitude
+        if distToSpot > 8 and not CombatRuntime.AsyncMoving then
+            CombatRuntime.AsyncMoving = true
+            task.spawn(function()
+                pcall(function()
+                    local liveCF = GetHighStandingAttackCFrame(targetMonster)
+                    if liveCF then
+                        TweenTo(liveCF)
+                    end
+                end)
+                CombatRuntime.AsyncMoving = false
+            end)
+        elseif distToSpot <= 8 then
+            StopTween()
+        end
+    end
+
+    PerformSuperFastAttack(targetMonster)
+end
+
+local function TickCombatFrame()
+    if not getgenv().KaitunConfig.Enabled then
+        CleanupEnemyStates(nil)
+        return
+    end
+    local target = CombatRuntime.AsyncTarget
+    if target and target.Parent and target:FindFirstChild("HumanoidRootPart") then
+        local hum = target:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health > 0 then
+            PerformSuperFastAttack(target)
+        else
+            RestoreEnemyHitbox(target)
+            CombatRuntime.AsyncTarget = nil
+        end
+    else
+        CleanupEnemyStates(nil)
+    end
+end
+
+RunService.RenderStepped:Connect(TickCombatFrame)
+RunService.Heartbeat:Connect(TickCombatFrame)
+
+local function IsBusoActive(character)
+    if not character then return false end
+    if character:FindFirstChild("HasBuso") then return true end
+    for _, descendant in ipairs(character:GetDescendants()) do
+        if descendant:IsA("BasePart") and descendant.Name:match("Buso") then
+            return true
+        end
+    end
+    return false
+end
+
+local function EnsureBusoEquipped(character)
+    local cfg = getgenv().KaitunConfig.Abilities
+    if not cfg or not cfg.AutoEquipBuso or not CommF then return end
+
+    local activeCharacter = character or LocalPlayer.Character
+    if not activeCharacter or not activeCharacter:FindFirstChild("HumanoidRootPart") then return end
+
+    if IsBusoActive(activeCharacter) then
+        AbilityRuntime.Owned.Buso = true
+        return
+    end
+
+    local ok = pcall(function()
+        CommF:InvokeServer("Buso")
+    end)
+    if ok then
+        task.wait(0.15)
+        if IsBusoActive(activeCharacter) then
+            AbilityRuntime.Owned.Buso = true
+        end
+    end
+end
+
+local function AutoBuyAbilities(forceCheck)
+    local cfg = getgenv().KaitunConfig.Abilities
+    if not cfg or not cfg.AutoBuy or not CommF then return end
+
+    local now = os.clock()
+    if not forceCheck and (now - AbilityRuntime.LastBuyCheck) < (cfg.BuyCooldown or 15) then
+        return
+    end
+    AbilityRuntime.LastBuyCheck = now
+
+    for _, skill in ipairs(cfg.Skills) do
+        if not AbilityRuntime.Owned[skill.Name] then
+            local ok, result = pcall(function()
+                return CommF:InvokeServer(unpack(skill.Args))
+            end)
+            if ok and (result == true or result == 1) then
+                AbilityRuntime.Owned[skill.Name] = true
+            end
+            task.wait(0.2)
+        end
+    end
+
+    EnsureBusoEquipped(LocalPlayer.Character)
+end
+
+local function HasFightingStyle(styleName)
+    if FightingStyleRuntime.Owned[styleName] then
+        return true
+    end
+
+    local backpack = LocalPlayer:FindFirstChild("Backpack")
+    local character = LocalPlayer.Character
+
+    if (backpack and backpack:FindFirstChild(styleName))
+        or (character and character:FindFirstChild(styleName)) then
+        FightingStyleRuntime.Owned[styleName] = true
+        return true
+    end
+
+    if CommF then
+        local ok, res = pcall(function()
+            return CommF:InvokeServer("Buy" .. styleName:gsub("%s+", ""), "Check")
+        end)
+        if ok and (res == 1 or res == true) then
+            FightingStyleRuntime.Owned[styleName] = true
+            return true
+        end
+    end
+
+    return false
+end
+
+local function AutoCollectFightingStyles(forceCheck)
+    local cfg = getgenv().KaitunConfig.FightingStyles
+    if not cfg or not cfg.Enabled or not CommF then return end
+
+    local now = os.clock()
+    if not forceCheck and (now - FightingStyleRuntime.LastCheck) < (cfg.CheckInterval or 8) then
+        return
+    end
+    FightingStyleRuntime.LastCheck = now
+
+    local seaKey = GetCurrentSeaKey()
+    local pool = {}
+
+    if seaKey == "Sea1" then
+        for _, item in ipairs(cfg.Sea1 or {}) do table.insert(pool, item) end
+    elseif seaKey == "Sea2" then
+        for _, item in ipairs(cfg.Sea1 or {}) do table.insert(pool, item) end
+        for _, item in ipairs(cfg.Sea2 or {}) do table.insert(pool, item) end
+    elseif seaKey == "Sea3" then
+        for _, item in ipairs(cfg.Sea2 or {}) do table.insert(pool, item) end
+        for _, item in ipairs(cfg.Sea3 or {}) do table.insert(pool, item) end
+    end
+
+    for _, styleEntry in ipairs(pool) do
+        if not HasFightingStyle(styleEntry.Name) then
+            local ok, res = pcall(function()
+                return CommF:InvokeServer(unpack(styleEntry.BuyArgs))
+            end)
+            if ok and (res == 1 or res == true) then
+                FightingStyleRuntime.Owned[styleEntry.Name] = true
+            end
+            task.wait(0.25)
+        end
+    end
+end
+
+local function GetRaceStage()
+    local character = LocalPlayer.Character
+    if character then
+        if character:FindFirstChild("RaceV3") or character:FindFirstChild("HasRaceV3") then
+            return 3
+        end
+        if character:FindFirstChild("RaceV2") or character:FindFirstChild("HasRaceV2") then
+            return 2
+        end
+    end
+
+    local raceCfg = getgenv().KaitunConfig.RaceProgression
+    if CommF and raceCfg then
+        local okV3, resV3 = pcall(function()
+            return CommF:InvokeServer(unpack(raceCfg.V3_CheckArgs))
+        end)
+        if okV3 and resV3 == 1 then return 3 end
+
+        local okV2, resV2 = pcall(function()
+            return CommF:InvokeServer(unpack(raceCfg.V2_CheckArgs))
+        end)
+        if okV2 and resV2 == 1 then return 2 end
+    end
+
+    return 1
+end
+
+local function AutoProgressRace(forceCheck)
+    local cfg = getgenv().KaitunConfig.RaceProgression
+    if not cfg or not cfg.Enabled or not CommF then return end
+
+    local now = os.clock()
+    if not forceCheck and (now - RaceRuntime.LastCheck) < (cfg.CheckInterval or 10) then
+        return
+    end
+    RaceRuntime.LastCheck = now
+
+    local stage = GetRaceStage()
+    if cfg.EnableV2 and stage < 2 then
+        pcall(function()
+            CommF:InvokeServer(unpack(cfg.V2_StartArgs))
+            CommF:InvokeServer(unpack(cfg.V2_CheckArgs))
+        end)
+    end
+    if cfg.EnableV3 and stage == 2 then
+        pcall(function()
+            CommF:InvokeServer(unpack(cfg.V3_StartArgs))
+            CommF:InvokeServer(unpack(cfg.V3_CheckArgs))
+        end)
+    end
+end
+
+local function ReadNumericProperty(tool, keyNames)
+    for _, key in ipairs(keyNames) do
+        local attrVal = tool:GetAttribute(key)
+        if typeof(attrVal) == "number" then
+            return attrVal
+        end
+        local childObj = tool:FindFirstChild(key)
+        if childObj and (childObj:IsA("IntValue") or childObj:IsA("NumberValue")) then
+            return childObj.Value
+        end
+    end
+    return 0
+end
+
+local function EvaluateWeaponScore(tool, cfg)
+    if not tool or not tool:IsA("Tool") then return -1 end
+
+    local typeIndex = nil
+    for idx, allowedType in ipairs(cfg.PreferredTypes) do
+        if tool.ToolTip == allowedType then
+            typeIndex = idx
+            break
+        end
+    end
+    if not typeIndex then return -1 end
+
+    local typeBaseScore = (#cfg.PreferredTypes - typeIndex + 1) * 10000
+    local tierScore = (cfg.TierWeights and cfg.TierWeights[tool.Name]) or 300
+    local damageVal = ReadNumericProperty(tool, { "Damage", "BaseDamage", "Power" })
+    local masteryVal = ReadNumericProperty(tool, { "Mastery", "Level", "WeaponLevel" })
+
+    return typeBaseScore + tierScore + (damageVal * 2) + masteryVal
+end
+
+function EquipBestWeapon()
+    local cfg = getgenv().KaitunConfig.WeaponSelector
+    if not cfg or not cfg.AutoEquip then return nil end
+
+    local character = LocalPlayer.Character
+    local backpack = LocalPlayer:FindFirstChild("Backpack")
+    if not character or not backpack then return nil end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return nil end
+
+    local bestTool = nil
+    local bestScore = -1
+
+    local equippedTool = character:FindFirstChildOfClass("Tool")
+    if equippedTool then
+        local score = EvaluateWeaponScore(equippedTool, cfg)
+        if score > bestScore then
+            bestScore = score
+            bestTool = equippedTool
+        end
+    end
+
+    for _, item in ipairs(backpack:GetChildren()) do
+        if item:IsA("Tool") then
+            local score = EvaluateWeaponScore(item, cfg)
+            if score > bestScore then
+                bestScore = score
+                bestTool = item
+            end
+        end
+    end
+
+    if bestTool and bestTool.Parent ~= character then
+        humanoid:EquipTool(bestTool)
+    end
+
+    return bestTool
+end
+
+local function AutoAllocateStats()
+    local cfg = getgenv().KaitunConfig.Stats
+    if not cfg or not cfg.Enabled or not CommF then return end
+
+    local data = LocalPlayer:FindFirstChild("Data")
+    local points = data and data:FindFirstChild("Points")
+    if not points or points.Value <= 0 then return end
+
+    for _, statName in ipairs(cfg.Priority) do
+        if points.Value <= 0 then break end
+        local amount = math.min(cfg.BatchSize, points.Value)
+        pcall(function()
+            CommF:InvokeServer("AddPoint", statName, amount)
+        end)
+    end
+end
+
+local function FindNearestConditionItem(keywords)
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil, nil end
+
+    local bestObj, bestPart = nil, nil
+    local minDist = math.huge
+
+    for _, container in ipairs(getgenv().KaitunConfig.RaceQuestAutomation.V2.FlowerSearchRoots or { workspace }) do
+        for _, obj in ipairs(container:GetDescendants()) do
+            local matched = false
+            for _, kw in ipairs(keywords) do
+                if obj.Name:lower():find(kw:lower(), 1, true) then
+                    matched = true
+                    break
+                end
+            end
+
+            if matched then
+                local part = nil
+                if obj:IsA("BasePart") then
+                    part = obj
+                elseif obj:IsA("Model") then
+                    part = obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
+                elseif obj:IsA("Tool") then
+                    part = obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart", true)
+                end
+
+                if part then
+                    local dist = (part.Position - hrp.Position).Magnitude
+                    if dist < minDist then
+                        minDist = dist
+                        bestObj = obj
+                        bestPart = part
+                    end
+                end
+            end
+        end
+    end
+
+    return bestObj, bestPart
+end
+
+local function RunRaceV2Automation(cfg)
+    local v2 = cfg.V2
+    if not v2 or not v2.Enabled or not CommF then return false end
+    if GetPlayerLevel() < (v2.RequiredLevel or 850) then return false end
+    if GetRaceStage() >= 2 then
+        RaceQuestRuntime.V2Step = "Done"
+        return false
+    end
+
+    if RaceQuestRuntime.V2Step == "Start" then
+        StatusState.Action = "Nhận nhiệm vụ điều kiện Race V2"
+        if v2.QuestNPC_CFrame then TweenTo(v2.QuestNPC_CFrame) end
+        pcall(function() CommF:InvokeServer(unpack(v2.StartArgs)) end)
+        RaceQuestRuntime.V2Step = "CollectFlowers"
+        return true
+    end
+
+    if RaceQuestRuntime.V2Step == "CollectFlowers" then
+        local flowerObj, flowerPart = FindNearestConditionItem(v2.FlowerKeywords or { "Flower" })
+        if flowerObj and flowerPart then
+            StatusState.Target = flowerObj.Name
+            StatusState.Action = "Đang thu thập vật phẩm Race V2"
+            TweenTo(flowerPart.CFrame * CFrame.new(0, 2, 0))
+            return true
+        end
+        RaceQuestRuntime.V2Step = "Complete"
+        return true
+    end
+
+    if RaceQuestRuntime.V2Step == "Complete" then
+        StatusState.Action = "Hoàn tất nâng cấp Race V2"
+        if v2.QuestNPC_CFrame then TweenTo(v2.QuestNPC_CFrame) end
+        local ok, res = pcall(function() return CommF:InvokeServer(unpack(v2.CompleteArgs)) end)
+        if ok and (res == 1 or res == true or GetRaceStage() >= 2) then
+            RaceQuestRuntime.V2Step = "Done"
+        else
+            RaceQuestRuntime.V2Step = "CollectFlowers"
+        end
+        return true
+    end
+
+    return false
+end
+
+local function RunRaceV3Automation(cfg)
+    local v3 = cfg.V3
+    if not v3 or not v3.Enabled or not CommF then return false end
+    if GetPlayerLevel() < (v3.RequiredLevel or 1000) then return false end
+    if GetRaceStage() >= 3 then
+        RaceQuestRuntime.V3Step = "Done"
+        return false
+    end
+
+    if RaceQuestRuntime.V3Step == "Start" then
+        StatusState.Action = "Nhận nhiệm vụ điều kiện Race V3"
+        if v3.QuestNPC_CFrame then TweenTo(v3.QuestNPC_CFrame) end
+        pcall(function() CommF:InvokeServer(unpack(v3.StartArgs)) end)
+        RaceQuestRuntime.V3Step = "FulfillCondition"
+        return true
+    end
+
+    if RaceQuestRuntime.V3Step == "FulfillCondition" then
+        if v3.TargetEnemyName and v3.TargetEnemyName ~= "" then
+            local enemy = FindLivingEnemyByName(v3.TargetEnemyName)
+            if enemy and enemy:FindFirstChild("HumanoidRootPart") then
+                CombatRuntime.AsyncTarget = enemy
+                StatusState.Target = v3.TargetEnemyName
+                StatusState.Action = "Đang làm điều kiện Race V3"
+                FarmAndHitTarget(enemy)
+                return true
+            end
+        end
+        RaceQuestRuntime.V3Step = "Complete"
+        return true
+    end
+
+    if RaceQuestRuntime.V3Step == "Complete" then
+        StatusState.Action = "Hoàn tất nâng cấp Race V3"
+        if v3.QuestNPC_CFrame then TweenTo(v3.QuestNPC_CFrame) end
+        local ok, res = pcall(function() return CommF:InvokeServer(unpack(v3.CompleteArgs)) end)
+        if ok and (res == 1 or res == true or GetRaceStage() >= 3) then
+            RaceQuestRuntime.V3Step = "Done"
+        else
+            RaceQuestRuntime.V3Step = "Start"
+        end
+        return true
+    end
+
+    return false
+end
+
+local function HandleRaceQuestConditions()
+    local cfg = getgenv().KaitunConfig.RaceQuestAutomation
+    if not cfg or not cfg.Enabled then return false end
+
+    local now = os.clock()
+    if (now - RaceQuestRuntime.LastTick) < (cfg.CheckInterval or 6) then
+        return false
+    end
+    RaceQuestRuntime.LastTick = now
+
+    local seaKey = GetCurrentSeaKey()
+    if seaKey == "Sea2" then
+        return RunRaceV2Automation(cfg)
+    elseif seaKey == "Sea3" then
+        return RunRaceV3Automation(cfg)
+    end
+    return false
+end
+
+local function IsHeldByAnyPlayer(obj)
+    if not obj then return true end
+    if obj:IsDescendantOf(Players) then
+        return true
+    end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Character and obj:IsDescendantOf(plr.Character) then
+            return true
+        end
+        local bp = plr:FindFirstChildOfClass("Backpack")
+        if bp and obj:IsDescendantOf(bp) then
+            return true
+        end
+    end
+    local ancestor = obj.Parent
+    while ancestor and ancestor ~= workspace do
+        if ancestor:IsA("Model") and ancestor:FindFirstChildOfClass("Humanoid") then
+            return true
+        end
+        ancestor = ancestor.Parent
+    end
+    return false
+end
+
+local function GetFruitPart(obj)
+    if not obj then return nil end
+    if obj:IsA("Tool") then
+        local handle = obj:FindFirstChild("Handle")
+        if handle and handle:IsA("BasePart") then return handle end
+        for _, child in ipairs(obj:GetDescendants()) do
+            if child:IsA("BasePart") then return child end
+        end
+    elseif obj:IsA("BasePart") then
+        return obj
+    elseif obj:IsA("Model") then
+        return obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
+    end
+    return nil
+end
+
+local function IsWorldFruit(obj)
+    if not obj or IsHeldByAnyPlayer(obj) then
+        return false
+    end
+    if not obj.Name:find("Fruit") then
+        return false
+    end
+    if obj:IsA("Tool") then
+        return true
+    end
+    if (obj:IsA("Model") or obj:IsA("BasePart")) and obj:FindFirstChildWhichIsA("TouchTransmitter", true) then
+        return true
+    end
+    return false
+end
+
+local function FindNearestWorldFruit(originPos, maxDist)
+    local bestFruit, bestPart = nil, nil
+    local shortest = maxDist or 2500
+
+    local searchRoots = { workspace }
+    local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
+    if worldOrigin then table.insert(searchRoots, worldOrigin) end
+
+    for _, rootContainer in ipairs(searchRoots) do
+        for _, desc in ipairs(rootContainer:GetDescendants()) do
+            if IsWorldFruit(desc) then
+                local part = GetFruitPart(desc)
+                if part and not IsHeldByAnyPlayer(part) then
+                    local dist = (part.Position - originPos).Magnitude
+                    if dist < shortest then
+                        shortest = dist
+                        bestFruit = desc
+                        bestPart = part
+                    end
+                end
+            end
+        end
+    end
+    return bestFruit, bestPart
+end
+
+local function StoreCollectedFruits()
+    local cfg = getgenv().KaitunConfig.FruitCollector
+    if not cfg or not cfg.AutoStoreFruit or not CommF then return end
+
+    for _, container in ipairs({ LocalPlayer:FindFirstChild("Backpack"), LocalPlayer.Character }) do
+        if container then
+            for _, item in ipairs(container:GetChildren()) do
+                if item:IsA("Tool") and item.Name:find("Fruit") then
+                    local fruitId = item:GetAttribute("OriginalName") or item.Name:gsub("%s*Fruit$", "")
+                    pcall(function()
+                        CommF:InvokeServer("StoreFruit", fruitId, item)
+                    end)
+                end
+            end
+        end
+    end
+end
+
+local function HandleFruitPickup()
+    local cfg = getgenv().KaitunConfig.FruitCollector
+    if not cfg or not cfg.Enabled then return false end
+
+    local now = os.clock()
+    if (now - FruitRuntime.LastScan) < (cfg.ScanInterval or 0.45) then
+        return false
+    end
+    FruitRuntime.LastScan = now
+
+    StoreCollectedFruits()
+
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return false end
+
+    local fruitObj, fruitPart = FindNearestWorldFruit(hrp.Position, cfg.MaxPickupDistance or 2500)
+    if not fruitObj or not fruitPart then return false end
+
+    CombatRuntime.AsyncTarget = nil
+    CleanupEnemyStates(nil)
+
+    StatusState.Target = fruitObj.Name
+    StatusState.Action = "Đang bay nhặt trái rơi: " .. fruitObj.Name
+
+    local pickupCF = CFrame.new(fruitPart.Position)
+    if TweenTo(pickupCF) then
+        local hum = character:FindFirstChildOfClass("Humanoid")
+        if hum and fruitObj:IsA("Tool") and fruitObj.Parent == workspace then
+            pcall(function()
+                hum:EquipTool(fruitObj)
+            end)
+        end
+        local waitDeadline = os.clock() + 1.2
+        while os.clock() < waitDeadline do
+            if not fruitObj.Parent or IsHeldByAnyPlayer(fruitObj) then
+                break
+            end
+            local curPart = GetFruitPart(fruitObj)
+            if curPart and hrp.Parent then
+                pcall(function()
+                    hrp.AssemblyLinearVelocity = Vector3.zero
+                    hrp.CFrame = CFrame.new(curPart.Position)
+                end)
+            end
+            task.wait(0.08)
+        end
+    end
+
+    StoreCollectedFruits()
+    return true
+end
+
+local function BindCharacterEvents()
+    local function onCharacterReady(char)
+        if not char then return end
+        char:WaitForChild("HumanoidRootPart", 15)
+        EnsureCameraFollowsCharacter(char)
+        task.wait(0.8)
+        EnsureBusoEquipped(char)
+        AutoBuyAbilities(true)
+        AutoCollectFightingStyles(true)
+    end
+
+    if LocalPlayer.Character then
+        task.spawn(onCharacterReady, LocalPlayer.Character)
+    end
+    LocalPlayer.CharacterAdded:Connect(function(newChar)
+        task.spawn(onCharacterReady, newChar)
+    end)
+end
+
+local function GetQuestForLevel(questList, level)
+    for _, quest in ipairs(questList) do
+        if level >= quest.MinLevel and level <= quest.MaxLevel then
+            return quest
+        end
+    end
+    return questList[#questList]
+end
+
+local function EnsureTeamSelected()
+    if not CommF then return end
+    local mainGui = LocalPlayer:FindFirstChild("PlayerGui") and LocalPlayer.PlayerGui:FindFirstChild("Main")
+    local chooseTeam = mainGui and mainGui:FindFirstChild("ChooseTeam")
+    if chooseTeam and chooseTeam.Visible then
+        pcall(function()
+            CommF:InvokeServer("SetTeam", getgenv().KaitunConfig.Team)
+        end)
+        task.wait(1)
+    end
+end
+
+-- ============================================================================
+-- 7. TIẾN TRÌNH MỞ KHÓA SECOND SEA (LEVEL 700)
+-- ============================================================================
+local SecondSeaStage = "Idle"
+
+local function HasSecondSeaKey()
+    local backpack = LocalPlayer:FindFirstChild("Backpack")
+    local character = LocalPlayer.Character
+    for _, name in ipairs({ "Key", "Frost Key", "Dressrosa Key" }) do
+        if (backpack and backpack:FindFirstChild(name)) or (character and character:FindFirstChild(name)) then
+            return true
+        end
+    end
+    if CommF then
+        local ok, res = pcall(function()
+            return CommF:InvokeServer("DressrosaQuest", "Check")
+        end)
+        return ok and res == 1
+    end
+    return false
+end
+
+local function HandleSecondSeaProgression(level)
+    local cfg = getgenv().KaitunConfig.SecondSea
+    if not cfg or not cfg.Enabled or level < cfg.RequiredLevel or not CommF then
+        SecondSeaStage = "Idle"
+        return false
+    end
+
+    StatusState.Target = cfg.TargetBossName
+
+    if HasSecondSeaKey() then
+        CombatRuntime.AsyncTarget = nil
+        CleanupEnemyStates(nil)
+        SecondSeaStage = "Travel"
+        StatusState.Action = "Di chuyển tới cổng Second Sea"
+        if TweenTo(cfg.PortalNPC_CFrame) then
+            pcall(function()
+                CommF:InvokeServer(unpack(cfg.TravelArgs))
+            end)
+        end
+        return true
+    end
+
+    if SecondSeaStage == "Idle" or SecondSeaStage == "AcceptQuest" then
+        CombatRuntime.AsyncTarget = nil
+        CleanupEnemyStates(nil)
+        SecondSeaStage = "AcceptQuest"
+        StatusState.Action = "Nhận nhiệm vụ mở khóa Second Sea"
+        if TweenTo(cfg.QuestGiver_CFrame) then
+            pcall(function()
+                CommF:InvokeServer(unpack(cfg.StartQuestArgs))
+            end)
+        end
+        SecondSeaStage = "DefeatTarget"
+        return true
+    end
+
+    if SecondSeaStage == "DefeatTarget" then
+        local boss = FindLivingEnemyByName(cfg.TargetBossName)
+        if boss and boss:FindFirstChild("HumanoidRootPart") then
+            CombatRuntime.AsyncTarget = boss
+            StatusState.Action = "Hạ mục tiêu mở khóa Second Sea"
+            FarmAndHitTarget(boss)
+        else
+            CombatRuntime.AsyncTarget = nil
+            CleanupEnemyStates(nil)
+            StopTween()
+            StatusState.Action = "Đang chờ mục tiêu mở khóa xuất hiện"
+        end
+        return true
+    end
+
+    return true
+end
+
+-- ============================================================================
+-- 8. VÒNG LẶP VẬT LÝ NHẸ & ĐIỀU PHỐI THEO PLACEID
+-- ============================================================================
+local lastNoclipTick = 0
+RunService.Stepped:Connect(function()
+    local now = os.clock()
+    if (now - lastNoclipTick) < 0.1 then return end
+    lastNoclipTick = now
+
+    local character = LocalPlayer.Character
+    if not character then return end
+
+    if getgenv().KaitunConfig.Enabled then
+        for _, part in ipairs(character:GetChildren()) do
+            if part:IsA("BasePart") and part.CanCollide then
+                part.CanCollide = false
+            end
+        end
+    else
+        CombatRuntime.AsyncTarget = nil
+        CleanupEnemyStates(nil)
+        StopTween()
+    end
+end)
+
+local function RunSeaQuestLoop(questList, seaLabel, checkSecondSeaUnlock)
+    StatusState.Sea = seaLabel
+    local lastQuestAttempt = 0
+
+    while task.wait(0.05) do
+        if not getgenv().KaitunConfig.Enabled then continue end
+
+        local ok, err = pcall(function()
+            EnsureCameraFollowsCharacter(LocalPlayer.Character)
+            EnsureTeamSelected()
+            AutoAllocateStats()
+            AutoBuyAbilities(false)
+            AutoCollectFightingStyles(false)
+            AutoProgressRace(false)
+
+            if HandleFruitPickup() then
+                return
+            end
+
+            if HandleRaceQuestConditions() then
+                return
+            end
+
+            local level = GetPlayerLevel()
+            if checkSecondSeaUnlock and HandleSecondSeaProgression(level) then
+                return
+            end
+
+            local questData = GetQuestForLevel(questList, level)
+            if not questData then return end
+            StatusState.Target = questData.MonsterName .. " (" .. questData.Island .. ")"
+
+            local questReady = HasActiveQuest(questData)
+            if not questReady and (os.clock() - lastQuestAttempt) >= 1.5 then
+                lastQuestAttempt = os.clock()
+                StatusState.Action = "Nhận nhiệm vụ: " .. questData.QuestName
+                questReady = TryStartQuestReliable(questData)
+            end
+
+            local targetMonster = FindLivingEnemyByName(questData.MonsterName)
+            if targetMonster and targetMonster:FindFirstChild("HumanoidRootPart") then
+                CombatRuntime.AsyncTarget = targetMonster
+                StatusState.Action = "Đánh mục tiêu: " .. questData.MonsterName
+                FarmAndHitTarget(targetMonster)
+            elseif questReady then
+                CombatRuntime.AsyncTarget = nil
+                CleanupEnemyStates(nil)
+                StopTween()
+                StatusState.Action = "Đang chờ quái " .. questData.MonsterName .. " xuất hiện"
+            else
+                CombatRuntime.AsyncTarget = nil
+                CleanupEnemyStates(nil)
+                StatusState.Action = "Đang xử lý nhiệm vụ: " .. questData.QuestName
+            end
+        end)
+
+        if not ok then
+            warn("[" .. seaLabel .. "Loop] Lỗi: " .. tostring(err))
+        end
+    end
+end
+
+CreateOverlayUI()
+EnsureTeamSelected()
+BindCharacterEvents()
+
+local currentPlaceId = game.PlaceId
+if SEA_PLACE_IDS.FirstSea[currentPlaceId] then
+    task.spawn(function()
+        RunSeaQuestLoop(FirstSeaQuests, "First Sea", true)
+    end)
+elseif SEA_PLACE_IDS.SecondSea[currentPlaceId] then
+    task.spawn(function()
+        RunSeaQuestLoop(SecondSeaQuests, "Second Sea", false)
+    end)
+elseif SEA_PLACE_IDS.ThirdSea[currentPlaceId] then
+    task.spawn(function()
+        RunSeaQuestLoop(ThirdSeaQuests, "Third Sea", false)
+    end)
+else
+    StatusState.Sea = "PlaceId: " .. tostring(currentPlaceId)
+    StatusState.Action = "PlaceId chưa có trong danh sách cấu hình"
+end
