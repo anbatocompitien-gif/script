@@ -8,11 +8,11 @@ getgenv().KaitunConfig = {
     Enabled = true,
     Team = "Pirates", -- "Pirates" hoặc "Marines"
     TweenSpeed = 300,
-    FarmHeight = 9.5, -- Bay cao trên đầu quái nhưng vẫn nằm trong tầm đánh chạm quái
-    AttackReach = 1.2,
+    FarmHeight = 14, -- Bay cao trên quái (studs)
+    RangedDistance = 12, -- Khoảng cách đánh tầm xa so với quái (studs)
     Hitbox = {
-        Enabled = true,
-        Size = Vector3.new(26, 26, 26) -- Vùng chạm ẩn bám theo quái, không hiển thị FOV/khung
+        Enabled = false,
+        Size = Vector3.new(1, 1, 1)
     },
     DebugQuestLog = false,
     Movement = {
@@ -25,14 +25,16 @@ getgenv().KaitunConfig = {
     },
     Combat = {
         FastAttack = true,
-        SuperFastInterval = 0.045,
-        RangedAttack = false,
+        SuperFastInterval = 0.05,
+        RangedAttack = true,
+        UseSkills = false,
+        SkillCooldown = 1.4,
         UseMobileVirtualClick = true,
         FaceTarget = true
     },
     Stats = {
         Enabled = true,
-        Priority = { "Melee", "Defense" },
+        Priority = { "Blox Fruit", "Melee", "Defense" },
         BatchSize = 1
     },
     Abilities = {
@@ -105,7 +107,7 @@ getgenv().KaitunConfig = {
     },
     WeaponSelector = {
         AutoEquip = true,
-        PreferredTypes = { "Melee", "Sword", "Blox Fruit", "Gun" },
+        PreferredTypes = { "Blox Fruit", "Gun", "Melee", "Sword" },
         TierWeights = {
             ["Godhuman"] = 1000,
             ["Sanguine Art"] = 980,
@@ -590,7 +592,7 @@ local function TweenTo(targetCFrame)
 end
 
 -- ============================================================================
--- 6. HITBOX ẨN BÁM QUÁI KHÔNG LỆCH TÂM, CLICK ẢO & BAY CAO ĐÁNH TRÚNG QUÁI
+-- 6. ĐÁNH XA KHÔNG HITBOX & KHÔNG DÙNG CHIÊU
 -- ============================================================================
 local AbilityRuntime = { LastBuyCheck = 0, Owned = { Geppo = false, Buso = false, Soru = false } }
 local FightingStyleRuntime = { LastCheck = 0, Owned = {} }
@@ -604,87 +606,6 @@ local QuestRuntime = {
     SawQuestGui = false,
     AttemptCount = 0
 }
-local AttachedHitboxes = {}
-
-local function RemoveEnemyFovVisuals(enemy)
-    if not enemy or not enemy.Parent then return end
-    for _, desc in ipairs(enemy:GetDescendants()) do
-        if desc.Name == "KaitunHiddenHitbox" then continue end
-        local n = desc.Name:lower()
-        if n:find("fov") or n:find("hitbox") or n:find("circle") or n:find("ring") or n:find("box") then
-            if desc:IsA("BasePart") or desc:IsA("SelectionBox") or desc:IsA("BoxHandleAdornment") or desc:IsA("CylinderHandleAdornment") or desc:IsA("BillboardGui") or desc:IsA("SurfaceGui") then
-                pcall(function()
-                    desc:Destroy()
-                end)
-            end
-        end
-    end
-end
-
-local function RestoreEnemyHitbox(enemy)
-    local boxPart = AttachedHitboxes[enemy]
-    if boxPart then
-        pcall(function()
-            boxPart:Destroy()
-        end)
-        AttachedHitboxes[enemy] = nil
-    end
-    if enemy and enemy.Parent then
-        local customBox = enemy:FindFirstChild("KaitunHiddenHitbox")
-        if customBox then
-            pcall(function() customBox:Destroy() end)
-        end
-    end
-end
-
-local function ApplyEnemyHitboxNoFov(enemy)
-    local hbCfg = getgenv().KaitunConfig.Hitbox
-    if not hbCfg or not hbCfg.Enabled or not enemy or not enemy.Parent then
-        return
-    end
-
-    RemoveEnemyFovVisuals(enemy)
-
-    local hum = enemy:FindFirstChildOfClass("Humanoid")
-    local root = enemy:FindFirstChild("HumanoidRootPart")
-    if not hum or not root or hum.Health <= 0 then
-        RestoreEnemyHitbox(enemy)
-        return
-    end
-
-    local boxPart = AttachedHitboxes[enemy]
-    if not boxPart or not boxPart.Parent then
-        boxPart = Instance.new("Part")
-        boxPart.Name = "KaitunHiddenHitbox"
-        boxPart.Transparency = 1
-        boxPart.CanCollide = false
-        boxPart.CanTouch = true
-        boxPart.CanQuery = true
-        boxPart.Anchored = false
-        boxPart.Massless = true
-        boxPart.Parent = enemy
-        AttachedHitboxes[enemy] = boxPart
-    end
-
-    local targetSize = hbCfg.Size or Vector3.new(26, 26, 26)
-    pcall(function()
-        boxPart.Size = targetSize
-        boxPart.CFrame = root.CFrame
-    end)
-end
-
-local function CleanupEnemyStates(keepTarget)
-    for enemy in pairs(AttachedHitboxes) do
-        if enemy ~= keepTarget then
-            RestoreEnemyHitbox(enemy)
-        else
-            local hum = enemy and enemy.Parent and enemy:FindFirstChildOfClass("Humanoid")
-            if not hum or hum.Health <= 0 then
-                RestoreEnemyHitbox(enemy)
-            end
-        end
-    end
-end
 
 local function GetCurrentSeaKey()
     local pid = game.PlaceId
@@ -828,7 +749,6 @@ local function FindLivingEnemyByName(enemyName, referencePos)
 
     for _, enemy in ipairs(enemies:GetChildren()) do
         if IsValidEnemy(enemy, enemyName) then
-            RemoveEnemyFovVisuals(enemy)
             local root = enemy:FindFirstChild("HumanoidRootPart")
             if anchor and root then
                 local dist = (root.Position - anchor).Magnitude
@@ -839,8 +759,6 @@ local function FindLivingEnemyByName(enemyName, referencePos)
             elseif not bestEnemy then
                 bestEnemy = enemy
             end
-        else
-            RestoreEnemyHitbox(enemy)
         end
     end
     return bestEnemy
@@ -855,15 +773,15 @@ local function GetHorizontalYaw(fromPos, toPos)
     return math.atan2(-dx, -dz)
 end
 
-local function GetHighStandingAttackCFrame(targetMonster)
+local function GetRangedHighAttackCFrame(targetMonster)
     local root = targetMonster and targetMonster:FindFirstChild("HumanoidRootPart")
     if not root then return nil end
 
     local anchorPos = root.Position
-    local height = math.clamp(getgenv().KaitunConfig.FarmHeight or 9.5, 6, 15)
-    local reach = math.clamp(getgenv().KaitunConfig.AttackReach or 1.2, 0.5, 3)
+    local height = math.clamp(getgenv().KaitunConfig.FarmHeight or 14, 8, 22)
+    local distance = math.clamp(getgenv().KaitunConfig.RangedDistance or 12, 6, 20)
 
-    local standPos = Vector3.new(anchorPos.X, anchorPos.Y + height, anchorPos.Z - reach)
+    local standPos = Vector3.new(anchorPos.X, anchorPos.Y + height, anchorPos.Z - distance)
     local yawToEnemy = GetHorizontalYaw(standPos, anchorPos)
 
     return CFrame.new(standPos) * CFrame.Angles(0, yawToEnemy, 0)
@@ -929,11 +847,11 @@ local function TriggerMobileVirtualClick()
     end)
 end
 
-local function PerformMobileHighAttack(targetMonster)
+local function PerformRangedBasicAttack(targetMonster)
     local cfg = getgenv().KaitunConfig.Combat
     if not cfg then return end
 
-    local interval = cfg.FastAttack and (cfg.SuperFastInterval or 0.045) or 0.09
+    local interval = cfg.FastAttack and (cfg.SuperFastInterval or 0.05) or 0.1
     local now = os.clock()
     if (now - CombatRuntime.LastAttack) < interval then
         return
@@ -947,8 +865,14 @@ local function PerformMobileHighAttack(targetMonster)
 
     EnsureCameraFollowsCharacter(character)
     SetHoverState(character, true)
-    ApplyEnemyHitboxNoFov(targetMonster)
     local equippedTool = EnsureCombatToolEquipped(character)
+
+    if cfg.FaceTarget ~= false then
+        local yawToEnemy = GetHorizontalYaw(hrp.Position, targetRoot.Position)
+        pcall(function()
+            hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, yawToEnemy, 0)
+        end)
+    end
 
     local hum = character:FindFirstChildOfClass("Humanoid")
     if hum then
@@ -983,10 +907,9 @@ local function FarmAndHitTarget(targetMonster)
     if not hrp or not targetMonster or not targetRoot then return end
 
     SetHoverState(character, true)
-    ApplyEnemyHitboxNoFov(targetMonster)
     EnsureCombatToolEquipped(character)
 
-    local desiredCF = GetHighStandingAttackCFrame(targetMonster)
+    local desiredCF = GetRangedHighAttackCFrame(targetMonster)
     if desiredCF then
         local distToSpot = (hrp.Position - desiredCF.Position).Magnitude
         local heightDiff = math.abs(hrp.Position.Y - desiredCF.Position.Y)
@@ -995,7 +918,7 @@ local function FarmAndHitTarget(targetMonster)
             CombatRuntime.AsyncMoving = true
             task.spawn(function()
                 pcall(function()
-                    local liveCF = GetHighStandingAttackCFrame(targetMonster)
+                    local liveCF = GetRangedHighAttackCFrame(targetMonster)
                     if liveCF then
                         TweenTo(liveCF)
                     end
@@ -1010,12 +933,11 @@ local function FarmAndHitTarget(targetMonster)
         end
     end
 
-    PerformMobileHighAttack(targetMonster)
+    PerformRangedBasicAttack(targetMonster)
 end
 
 local function TickCombatFrame()
     if not getgenv().KaitunConfig.Enabled then
-        CleanupEnemyStates(nil)
         SetHoverState(LocalPlayer.Character, false)
         return
     end
@@ -1023,14 +945,10 @@ local function TickCombatFrame()
     if target and target.Parent and target:FindFirstChild("HumanoidRootPart") then
         local hum = target:FindFirstChildOfClass("Humanoid")
         if hum and hum.Health > 0 then
-            ApplyEnemyHitboxNoFov(target)
-            PerformMobileHighAttack(target)
+            PerformRangedBasicAttack(target)
         else
-            RestoreEnemyHitbox(target)
             CombatRuntime.AsyncTarget = nil
         end
-    else
-        CleanupEnemyStates(nil)
     end
 end
 
@@ -1575,7 +1493,6 @@ local function HandleFruitPickup()
     if not fruitObj or not fruitPart then return false end
 
     CombatRuntime.AsyncTarget = nil
-    CleanupEnemyStates(nil)
 
     StatusState.Target = fruitObj.Name
     StatusState.Action = "Đang bay nhặt trái rơi: " .. fruitObj.Name
@@ -1681,7 +1598,6 @@ local function HandleSecondSeaProgression(level)
 
     if HasSecondSeaKey() then
         CombatRuntime.AsyncTarget = nil
-        CleanupEnemyStates(nil)
         SecondSeaStage = "Travel"
         StatusState.Action = "Di chuyển tới cổng Second Sea"
         if TweenTo(cfg.PortalNPC_CFrame) then
@@ -1694,7 +1610,6 @@ local function HandleSecondSeaProgression(level)
 
     if SecondSeaStage == "Idle" or SecondSeaStage == "AcceptQuest" then
         CombatRuntime.AsyncTarget = nil
-        CleanupEnemyStates(nil)
         SecondSeaStage = "AcceptQuest"
         StatusState.Action = "Nhận nhiệm vụ mở khóa Second Sea"
         if TweenTo(cfg.QuestGiver_CFrame) then
@@ -1714,7 +1629,6 @@ local function HandleSecondSeaProgression(level)
             FarmAndHitTarget(boss)
         else
             CombatRuntime.AsyncTarget = nil
-            CleanupEnemyStates(nil)
             StopTween()
             StatusState.Action = "Đang chờ mục tiêu mở khóa xuất hiện"
         end
@@ -1744,7 +1658,6 @@ RunService.Stepped:Connect(function()
         end
     else
         CombatRuntime.AsyncTarget = nil
-        CleanupEnemyStates(nil)
         SetHoverState(character, false)
         StopTween()
     end
@@ -1792,16 +1705,14 @@ local function RunSeaQuestLoop(questList, seaLabel, checkSecondSeaUnlock)
             local targetMonster = FindLivingEnemyByName(questData.MonsterName)
             if targetMonster and targetMonster:FindFirstChild("HumanoidRootPart") then
                 CombatRuntime.AsyncTarget = targetMonster
-                StatusState.Action = "Bay cao đánh quái: " .. questData.MonsterName
+                StatusState.Action = "Đánh xa không chiêu: " .. questData.MonsterName
                 FarmAndHitTarget(targetMonster)
             elseif questReady then
                 CombatRuntime.AsyncTarget = nil
-                CleanupEnemyStates(nil)
                 StopTween()
                 StatusState.Action = "Đang chờ quái " .. questData.MonsterName .. " xuất hiện"
             else
                 CombatRuntime.AsyncTarget = nil
-                CleanupEnemyStates(nil)
                 StatusState.Action = "Đang nhận nhiệm vụ: " .. questData.QuestName
             end
         end)
