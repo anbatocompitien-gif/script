@@ -8,11 +8,11 @@ getgenv().KaitunConfig = {
     Enabled = true,
     Team = "Pirates", -- "Pirates" hoặc "Marines"
     TweenSpeed = 300,
-    FarmHeight = 14, -- Bay cao trên đầu quái (studs)
-    AttackReach = 2, -- Độ lệch ngang so với tâm quái
+    FarmHeight = 11, -- Bay cao trên đầu quái (studs) nhưng vẫn đảm bảo chạm đòn
+    AttackReach = 1.5, -- Độ lệch ngang nhỏ so với tâm quái
     Hitbox = {
         Enabled = true,
-        Size = Vector3.new(44, 44, 44) -- Hitbox lớn hơn, không hiển thị FOV/khung
+        Size = Vector3.new(38, 38, 38) -- Kích thước cân bằng để đánh trúng ổn định, không hiển thị FOV/khung
     },
     DebugQuestLog = false,
     Movement = {
@@ -25,7 +25,7 @@ getgenv().KaitunConfig = {
     },
     Combat = {
         FastAttack = true,
-        SuperFastInterval = 0.04,
+        SuperFastInterval = 0.045,
         RangedAttack = false,
         UseMobileVirtualClick = true,
         FaceTarget = true
@@ -590,7 +590,7 @@ local function TweenTo(targetCFrame)
 end
 
 -- ============================================================================
--- 6. NHIỆM VỤ, HITBOX TO (NO FOV), CLICK ẢO ĐIỆN THOẠI & BAY CAO ĐÁNH QUÁI
+-- 6. NHẬN NHIỆM VỤ CHUẨN, HITBOX (NO FOV), CLICK ẢO & BAY CAO ĐÁNH TRÚNG QUÁI
 -- ============================================================================
 local AbilityRuntime = { LastBuyCheck = 0, Owned = { Geppo = false, Buso = false, Soru = false } }
 local FightingStyleRuntime = { LastCheck = 0, Owned = {} }
@@ -656,7 +656,7 @@ local function ApplyEnemyHitboxNoFov(enemy)
     pcall(function()
         root.CanCollide = false
         root.Massless = true
-        root.Size = hbCfg.Size or Vector3.new(44, 44, 44)
+        root.Size = hbCfg.Size or Vector3.new(38, 38, 38)
     end)
 end
 
@@ -693,22 +693,8 @@ local function HasActiveQuest(questData)
     local questGui = mainGui and mainGui:FindFirstChild("Quest")
 
     if questGui and questGui.Visible then
-        return true
-    end
-
-    for _, child in ipairs(LocalPlayer:GetChildren()) do
-        if child.Name:lower():find("quest") then
-            if child:IsA("StringValue") and child.Value ~= "" then
-                return true
-            end
-            if child:FindFirstChild("Target") or child:FindFirstChild("Monster") or child:FindFirstChild("Count") then
-                return true
-            end
-        end
-    end
-
-    if playerGui then
-        for _, desc in ipairs(playerGui:GetDescendants()) do
+        local container = questGui:FindFirstChild("Container") or questGui
+        for _, desc in ipairs(container:GetDescendants()) do
             if desc:IsA("TextLabel") and desc.Visible and desc.Text ~= "" then
                 local txt = desc.Text
                 if txt:match("%d+%s*/%s*%d+") then
@@ -721,11 +707,22 @@ local function HasActiveQuest(questData)
         end
     end
 
+    local questFolder = LocalPlayer:FindFirstChild("QuestFolder") or LocalPlayer:FindFirstChild("Quest")
+    if questFolder then
+        for _, child in ipairs(questFolder:GetDescendants()) do
+            if child:IsA("StringValue") and child.Value ~= "" then
+                if not questData or not questData.MonsterName or child.Value:lower():find(questData.MonsterName:lower(), 1, true) then
+                    return true
+                end
+            end
+        end
+    end
+
     return false
 end
 
 local function TriggerNearbyQuestInteract(npcCFrame, maxRadius)
-    local radius = maxRadius or 55
+    local radius = maxRadius or 60
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") then
             local parent = obj.Parent
@@ -758,32 +755,32 @@ local function TryStartQuestReliable(questData)
     if not hrp then return false end
 
     local distToNpc = (hrp.Position - questData.NPC_CFrame.Position).Magnitude
-    if distToNpc > 10 then
-        TweenTo(questData.NPC_CFrame * CFrame.new(0, 0, 3))
+    if distToNpc > 12 then
+        TweenTo(questData.NPC_CFrame * CFrame.new(0, 0, 3.5))
     end
 
     QuestRuntime.AttemptCount += 1
-    TriggerNearbyQuestInteract(questData.NPC_CFrame, 55)
+    TriggerNearbyQuestInteract(questData.NPC_CFrame, 60)
 
     if CommF then
         local attempts = {
             { "StartQuest", questData.QuestName, questData.QuestLevel },
-            { "StartQuest", questData.QuestName },
-            { "StartQuest", questData.QuestName, tostring(questData.QuestLevel) }
+            { "StartQuest", questData.QuestName, tostring(questData.QuestLevel) },
+            { "StartQuest", questData.QuestName }
         }
 
         for _, args in ipairs(attempts) do
             pcall(function()
                 CommF:InvokeServer(unpack(args))
             end)
-            task.wait(0.1)
+            task.wait(0.12)
             if HasActiveQuest(questData) then
                 return true
             end
         end
     end
 
-    return HasActiveQuest(questData) or (QuestRuntime.AttemptCount >= 2)
+    return HasActiveQuest(questData)
 end
 
 local function IsValidEnemy(enemy, expectedName)
@@ -839,8 +836,8 @@ local function GetHighStandingAttackCFrame(targetMonster)
     if not root then return nil end
 
     local anchorPos = root.Position
-    local height = math.clamp(getgenv().KaitunConfig.FarmHeight or 14, 8, 22)
-    local reach = math.clamp(getgenv().KaitunConfig.AttackReach or 2, 1, 5)
+    local height = math.clamp(getgenv().KaitunConfig.FarmHeight or 11, 7, 18)
+    local reach = math.clamp(getgenv().KaitunConfig.AttackReach or 1.5, 0.5, 4)
 
     local standPos = Vector3.new(anchorPos.X, anchorPos.Y + height, anchorPos.Z - reach)
     local yawToEnemy = GetHorizontalYaw(standPos, anchorPos)
@@ -912,7 +909,7 @@ local function PerformMobileHighAttack(targetMonster)
     local cfg = getgenv().KaitunConfig.Combat
     if not cfg then return end
 
-    local interval = cfg.FastAttack and (cfg.SuperFastInterval or 0.04) or 0.09
+    local interval = cfg.FastAttack and (cfg.SuperFastInterval or 0.045) or 0.09
     local now = os.clock()
     if (now - CombatRuntime.LastAttack) < interval then
         return
@@ -927,7 +924,7 @@ local function PerformMobileHighAttack(targetMonster)
     EnsureCameraFollowsCharacter(character)
     SetHoverState(character, true)
     ApplyEnemyHitboxNoFov(targetMonster)
-    EnsureCombatToolEquipped(character)
+    local equippedTool = EnsureCombatToolEquipped(character)
 
     local hum = character:FindFirstChildOfClass("Humanoid")
     if hum then
@@ -941,6 +938,12 @@ local function PerformMobileHighAttack(targetMonster)
                 or st == Enum.HumanoidStateType.Ragdoll then
                 hum:ChangeState(Enum.HumanoidStateType.Running)
             end
+        end)
+    end
+
+    if equippedTool and equippedTool:IsA("Tool") and equippedTool.Parent == character then
+        pcall(function()
+            equippedTool:Activate()
         end)
     end
 
@@ -964,7 +967,7 @@ local function FarmAndHitTarget(targetMonster)
         local distToSpot = (hrp.Position - desiredCF.Position).Magnitude
         local heightDiff = math.abs(hrp.Position.Y - desiredCF.Position.Y)
 
-        if (distToSpot > 7 or heightDiff > 3) and not CombatRuntime.AsyncMoving then
+        if (distToSpot > 6.5 or heightDiff > 2.5) and not CombatRuntime.AsyncMoving then
             CombatRuntime.AsyncMoving = true
             task.spawn(function()
                 pcall(function()
@@ -975,8 +978,11 @@ local function FarmAndHitTarget(targetMonster)
                 end)
                 CombatRuntime.AsyncMoving = false
             end)
-        elseif distToSpot <= 7 and heightDiff <= 3 then
+        elseif distToSpot <= 6.5 and heightDiff <= 2.5 then
             StopTween()
+            pcall(function()
+                hrp.CFrame = desiredCF
+            end)
         end
     end
 
@@ -1752,9 +1758,9 @@ local function RunSeaQuestLoop(questList, seaLabel, checkSecondSeaUnlock)
             StatusState.Target = questData.MonsterName .. " (" .. questData.Island .. ")"
 
             local questReady = HasActiveQuest(questData)
-            if not questReady and (os.clock() - lastQuestAttempt) >= 1.5 then
+            if not questReady and (os.clock() - lastQuestAttempt) >= 1.2 then
                 lastQuestAttempt = os.clock()
-                StatusState.Action = "Nhận nhiệm vụ: " .. questData.QuestName
+                StatusState.Action = "Đang nhận nhiệm vụ: " .. questData.QuestName
                 questReady = TryStartQuestReliable(questData)
             end
 
