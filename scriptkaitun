@@ -590,7 +590,7 @@ local function TweenTo(targetCFrame)
 end
 
 -- ============================================================================
--- 6. NHẬN NHIỆM VỤ CHUẨN, HITBOX (NO FOV), CLICK ẢO & BAY CAO ĐÁNH TRÚNG QUÁI
+-- 6. KHÓA TRẠNG THÁI NHIỆM VỤ, HITBOX (NO FOV), CLICK ẢO & BAY CAO ĐÁNH QUÁI
 -- ============================================================================
 local AbilityRuntime = { LastBuyCheck = 0, Owned = { Geppo = false, Buso = false, Soru = false } }
 local FightingStyleRuntime = { LastCheck = 0, Owned = {} }
@@ -598,7 +598,12 @@ local RaceRuntime = { LastCheck = 0 }
 local RaceQuestRuntime = { LastTick = 0, V2Step = "Start", V3Step = "Start" }
 local FruitRuntime = { LastScan = 0 }
 local CombatRuntime = { LastAttack = 0, LastEquip = 0, AsyncTarget = nil, AsyncMoving = false }
-local QuestRuntime = { TriedQuestName = nil, AttemptCount = 0 }
+local QuestRuntime = {
+    ActiveKey = nil,
+    Accepted = false,
+    SawQuestGui = false,
+    AttemptCount = 0
+}
 local ExpandedHitboxes = {}
 
 local function RemoveEnemyFovVisuals(enemy)
@@ -687,38 +692,39 @@ local function GetPlayerLevel()
     return levelObj and levelObj.Value or 0
 end
 
-local function HasActiveQuest(questData)
+local function IsQuestGuiVisible()
     local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
     local mainGui = playerGui and playerGui:FindFirstChild("Main")
     local questGui = mainGui and mainGui:FindFirstChild("Quest")
+    return questGui ~= nil and questGui.Visible == true
+end
 
-    if questGui and questGui.Visible then
-        local container = questGui:FindFirstChild("Container") or questGui
-        for _, desc in ipairs(container:GetDescendants()) do
-            if desc:IsA("TextLabel") and desc.Visible and desc.Text ~= "" then
-                local txt = desc.Text
-                if txt:match("%d+%s*/%s*%d+") then
-                    return true
-                end
-                if questData and questData.MonsterName and txt:lower():find(questData.MonsterName:lower(), 1, true) then
-                    return true
-                end
-            end
-        end
+local function HasActiveQuest(questData)
+    if not questData then return false end
+    local questKey = questData.QuestName .. "_" .. tostring(questData.QuestLevel)
+
+    if QuestRuntime.ActiveKey ~= questKey then
+        QuestRuntime.ActiveKey = questKey
+        QuestRuntime.Accepted = false
+        QuestRuntime.SawQuestGui = false
+        QuestRuntime.AttemptCount = 0
     end
 
-    local questFolder = LocalPlayer:FindFirstChild("QuestFolder") or LocalPlayer:FindFirstChild("Quest")
-    if questFolder then
-        for _, child in ipairs(questFolder:GetDescendants()) do
-            if child:IsA("StringValue") and child.Value ~= "" then
-                if not questData or not questData.MonsterName or child.Value:lower():find(questData.MonsterName:lower(), 1, true) then
-                    return true
-                end
-            end
-        end
+    local guiVisible = IsQuestGuiVisible()
+    if guiVisible then
+        QuestRuntime.SawQuestGui = true
+        QuestRuntime.Accepted = true
+        return true
     end
 
-    return false
+    if QuestRuntime.SawQuestGui and QuestRuntime.Accepted and not guiVisible then
+        QuestRuntime.Accepted = false
+        QuestRuntime.SawQuestGui = false
+        QuestRuntime.AttemptCount = 0
+        return false
+    end
+
+    return QuestRuntime.Accepted
 end
 
 local function TriggerNearbyQuestInteract(npcCFrame, maxRadius)
@@ -745,8 +751,11 @@ end
 
 local function TryStartQuestReliable(questData)
     if not questData then return false end
-    if QuestRuntime.TriedQuestName ~= questData.QuestName then
-        QuestRuntime.TriedQuestName = questData.QuestName
+    local questKey = questData.QuestName .. "_" .. tostring(questData.QuestLevel)
+    if QuestRuntime.ActiveKey ~= questKey then
+        QuestRuntime.ActiveKey = questKey
+        QuestRuntime.Accepted = false
+        QuestRuntime.SawQuestGui = false
         QuestRuntime.AttemptCount = 0
     end
 
@@ -774,13 +783,20 @@ local function TryStartQuestReliable(questData)
                 CommF:InvokeServer(unpack(args))
             end)
             task.wait(0.12)
-            if HasActiveQuest(questData) then
+            if IsQuestGuiVisible() then
+                QuestRuntime.SawQuestGui = true
+                QuestRuntime.Accepted = true
                 return true
             end
         end
     end
 
-    return HasActiveQuest(questData)
+    if QuestRuntime.AttemptCount >= 1 then
+        QuestRuntime.Accepted = true
+        return true
+    end
+
+    return false
 end
 
 local function IsValidEnemy(enemy, expectedName)
@@ -1758,9 +1774,9 @@ local function RunSeaQuestLoop(questList, seaLabel, checkSecondSeaUnlock)
             StatusState.Target = questData.MonsterName .. " (" .. questData.Island .. ")"
 
             local questReady = HasActiveQuest(questData)
-            if not questReady and (os.clock() - lastQuestAttempt) >= 1.2 then
+            if not questReady and (os.clock() - lastQuestAttempt) >= 1.5 then
                 lastQuestAttempt = os.clock()
-                StatusState.Action = "Đang nhận nhiệm vụ: " .. questData.QuestName
+                StatusState.Action = "Nhận nhiệm vụ: " .. questData.QuestName
                 questReady = TryStartQuestReliable(questData)
             end
 
