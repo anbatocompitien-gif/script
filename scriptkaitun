@@ -8,11 +8,11 @@ getgenv().KaitunConfig = {
     Enabled = true,
     Team = "Pirates", -- "Pirates" hoặc "Marines"
     TweenSpeed = 300,
-    FarmHeight = 11, -- Bay cao trên đầu quái (studs) nhưng vẫn đảm bảo chạm đòn
-    AttackReach = 1.5, -- Độ lệch ngang nhỏ so với tâm quái
+    FarmHeight = 9.5, -- Bay cao trên đầu quái nhưng vẫn nằm trong tầm đánh chạm quái
+    AttackReach = 1.2,
     Hitbox = {
         Enabled = true,
-        Size = Vector3.new(38, 38, 38) -- Kích thước cân bằng để đánh trúng ổn định, không hiển thị FOV/khung
+        Size = Vector3.new(26, 26, 26) -- Vùng chạm ẩn bám theo quái, không hiển thị FOV/khung
     },
     DebugQuestLog = false,
     Movement = {
@@ -590,7 +590,7 @@ local function TweenTo(targetCFrame)
 end
 
 -- ============================================================================
--- 6. KHÓA TRẠNG THÁI NHIỆM VỤ, HITBOX (NO FOV), CLICK ẢO & BAY CAO ĐÁNH QUÁI
+-- 6. HITBOX ẨN BÁM QUÁI KHÔNG LỆCH TÂM, CLICK ẢO & BAY CAO ĐÁNH TRÚNG QUÁI
 -- ============================================================================
 local AbilityRuntime = { LastBuyCheck = 0, Owned = { Geppo = false, Buso = false, Soru = false } }
 local FightingStyleRuntime = { LastCheck = 0, Owned = {} }
@@ -604,11 +604,12 @@ local QuestRuntime = {
     SawQuestGui = false,
     AttemptCount = 0
 }
-local ExpandedHitboxes = {}
+local AttachedHitboxes = {}
 
 local function RemoveEnemyFovVisuals(enemy)
     if not enemy or not enemy.Parent then return end
     for _, desc in ipairs(enemy:GetDescendants()) do
+        if desc.Name == "KaitunHiddenHitbox" then continue end
         local n = desc.Name:lower()
         if n:find("fov") or n:find("hitbox") or n:find("circle") or n:find("ring") or n:find("box") then
             if desc:IsA("BasePart") or desc:IsA("SelectionBox") or desc:IsA("BoxHandleAdornment") or desc:IsA("CylinderHandleAdornment") or desc:IsA("BillboardGui") or desc:IsA("SurfaceGui") then
@@ -621,17 +622,19 @@ local function RemoveEnemyFovVisuals(enemy)
 end
 
 local function RestoreEnemyHitbox(enemy)
-    local orig = ExpandedHitboxes[enemy]
-    if not orig then return end
-
-    if orig.Root and orig.Root.Parent then
+    local boxPart = AttachedHitboxes[enemy]
+    if boxPart then
         pcall(function()
-            orig.Root.Size = orig.Size
-            orig.Root.CanCollide = orig.CanCollide
-            orig.Root.Massless = orig.Massless
+            boxPart:Destroy()
         end)
+        AttachedHitboxes[enemy] = nil
     end
-    ExpandedHitboxes[enemy] = nil
+    if enemy and enemy.Parent then
+        local customBox = enemy:FindFirstChild("KaitunHiddenHitbox")
+        if customBox then
+            pcall(function() customBox:Destroy() end)
+        end
+    end
 end
 
 local function ApplyEnemyHitboxNoFov(enemy)
@@ -649,24 +652,29 @@ local function ApplyEnemyHitboxNoFov(enemy)
         return
     end
 
-    if not ExpandedHitboxes[enemy] then
-        ExpandedHitboxes[enemy] = {
-            Root = root,
-            Size = root.Size,
-            CanCollide = root.CanCollide,
-            Massless = root.Massless
-        }
+    local boxPart = AttachedHitboxes[enemy]
+    if not boxPart or not boxPart.Parent then
+        boxPart = Instance.new("Part")
+        boxPart.Name = "KaitunHiddenHitbox"
+        boxPart.Transparency = 1
+        boxPart.CanCollide = false
+        boxPart.CanTouch = true
+        boxPart.CanQuery = true
+        boxPart.Anchored = false
+        boxPart.Massless = true
+        boxPart.Parent = enemy
+        AttachedHitboxes[enemy] = boxPart
     end
 
+    local targetSize = hbCfg.Size or Vector3.new(26, 26, 26)
     pcall(function()
-        root.CanCollide = false
-        root.Massless = true
-        root.Size = hbCfg.Size or Vector3.new(38, 38, 38)
+        boxPart.Size = targetSize
+        boxPart.CFrame = root.CFrame
     end)
 end
 
 local function CleanupEnemyStates(keepTarget)
-    for enemy in pairs(ExpandedHitboxes) do
+    for enemy in pairs(AttachedHitboxes) do
         if enemy ~= keepTarget then
             RestoreEnemyHitbox(enemy)
         else
@@ -852,8 +860,8 @@ local function GetHighStandingAttackCFrame(targetMonster)
     if not root then return nil end
 
     local anchorPos = root.Position
-    local height = math.clamp(getgenv().KaitunConfig.FarmHeight or 11, 7, 18)
-    local reach = math.clamp(getgenv().KaitunConfig.AttackReach or 1.5, 0.5, 4)
+    local height = math.clamp(getgenv().KaitunConfig.FarmHeight or 9.5, 6, 15)
+    local reach = math.clamp(getgenv().KaitunConfig.AttackReach or 1.2, 0.5, 3)
 
     local standPos = Vector3.new(anchorPos.X, anchorPos.Y + height, anchorPos.Z - reach)
     local yawToEnemy = GetHorizontalYaw(standPos, anchorPos)
@@ -1015,6 +1023,7 @@ local function TickCombatFrame()
     if target and target.Parent and target:FindFirstChild("HumanoidRootPart") then
         local hum = target:FindFirstChildOfClass("Humanoid")
         if hum and hum.Health > 0 then
+            ApplyEnemyHitboxNoFov(target)
             PerformMobileHighAttack(target)
         else
             RestoreEnemyHitbox(target)
